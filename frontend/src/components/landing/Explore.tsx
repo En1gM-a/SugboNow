@@ -67,8 +67,11 @@ const Hap = memo(function Hap({ scene, i, cls, amount, onOpen }: { scene: Scene;
         '--cy': c.y + c.h / 2,
         '--cw': c.w,
       })}
-      dangerouslySetInnerHTML={html(HAP_ART[scene.id])}
-    />
+    >
+      {/* The button stays put and only the card inside it lifts, so a cursor near its edge never slips off and back on. */}
+      <span className="lp-hap-glow" aria-hidden="true" />
+      <span className="lp-hap-card" dangerouslySetInnerHTML={html(HAP_ART[scene.id])} />
+    </button>
   );
 });
 
@@ -247,7 +250,7 @@ export const Explore = memo(function Explore({ play, getStill, engineRef, onScen
                   id={`row-${sc.id}`}
                   className={cx('lp-hap-row', ui.peek === i && 'lp-peek')}
                   onClick={() => engine.current?.openCard(i)}
-                  onMouseEnter={() => engine.current?.peekRow(i)}
+                  onMouseEnter={() => engine.current?.hoverRow(i)}
                   onFocus={() => engine.current?.peekRow(i)}
                 >
                   <Sym href={sc.icon} />

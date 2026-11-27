@@ -466,10 +466,18 @@ export class ExploreEngine {
     if (!this.justDragged) this.openScene(i);
   };
 
+  /** A row got keyboard focus: bring its happening into view. */
   peekRow = (i: number) => {
     if (this.state.view !== 'wall' || i === this.state.peek) return;
     this.elapsed = 0;
     this.peekTo(i);
+  };
+
+  /** The cursor is on a row: its card pops out and glows where it is, and the camera stays still. */
+  hoverRow = (i: number) => {
+    if (this.state.view !== 'wall' || i === this.state.peek) return;
+    this.elapsed = 0;
+    this.set({ peek: i });
   };
 
   setFilter = (filter: ExploreFilter) => {
