@@ -516,8 +516,12 @@ function AllCebuView({ wide }: { wide: boolean }) {
   const linkedId = params.get('alert');
   const listed = linkedId ? alerts.data?.find((a) => a.id === linkedId) : undefined;
   const lookup = useAlert(linkedId, alerts.isSuccess && !alerts.isPlaceholderData && !listed);
-  const linked = listed ?? (linkedId ? lookup.data : undefined);
-  const shown = useMemo(() => (linked ? [linked, ...visible.filter((a) => a.id !== linked.id)] : visible), [linked, visible]);
+  const found = listed ?? (linkedId ? lookup.data : undefined);
+  // The API still returns an alert after it ends, until the database deletes it (migration 0008), so check the time too.
+  const ended = (found?.endsAt != null && Date.parse(found.endsAt) <= Date.now()) || (!found && lookup.error instanceof ApiError && lookup.error.status === 404);
+  const linked = ended ? undefined : found;
+  // An ended one is left out even if the list, fetched before it ended, still has it.
+  const shown = useMemo(() => [...(linked ? [linked] : []), ...visible.filter((a) => a.id !== linkedId)], [linked, linkedId, visible]);
   const openedLink = useRef<string | null>(null);
   useEffect(() => {
     // Once per link: after that the selection is the user's.
@@ -527,8 +531,10 @@ function AllCebuView({ wide }: { wide: boolean }) {
   }, [linked, select]);
 
   let linkNote = '';
-  if (linkedId && !linked && lookup.isError) {
-    linkNote = lookup.error instanceof ApiError && lookup.error.status === 404 ? 'That alert has ended, so it’s no longer on the map.' : 'Couldn’t load that alert. The others are below.';
+  if (ended) {
+    linkNote = 'That alert has ended, so it’s no longer on the map.';
+  } else if (linkedId && !linked && lookup.isError) {
+    linkNote = 'Couldn’t load that alert. The others are below.';
   } else if (linked && selected === linked.id && (linked.lat === null || linked.lng === null)) {
     linkNote = `This alert covers ${linked.areaName ?? 'all of Metro Cebu'}, so it has no single spot on the map.`;
   }
