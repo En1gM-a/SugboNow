@@ -336,7 +336,7 @@ All times are Manila time (`Asia/Manila`).
 | Job | Schedule | Quota check |
 | --- | --- | --- |
 | `ingestTraffic` | Every 15 min, 05:00–22:45 | 72 runs/day. Each fetches the incidents and 49 traffic-flow tiles: about 110,000 of TomTom's 200,000 free tiles/month |
-| `ingestWeather` | Hourly at :05 | 9 areas, about 6,500 calls/month, under 100,000 |
+| `ingestWeather` | Hourly at :05 | 53 cities and towns, about 39,000 calls/month, under 100,000 |
 | `ingestNews` | Every 3 hours at :20 | 3 queries, so 24 calls/day, under 100 |
 | `ingestSunstar` | Every 30 min | Be polite, cache aggressively |
 | `ingestCebuDailyNews` | Every 30 min (offset 15 min) | Be polite, cache aggressively |
@@ -357,7 +357,7 @@ Full request and response shapes live in [`docs/api-contract.md`](docs/api-contr
 | --- | --- | --- |
 | GET | `/api/health` | Liveness check |
 | GET / PATCH | `/api/profile` | The signed-in user's profile (name, home city, followed mayor, commute) |
-| GET | `/api/areas`, `/api/lgu-sources` | Picker lists: Metro Cebu areas, mayors/governor to follow |
+| GET | `/api/areas`, `/api/lgu-sources` | Picker lists: Cebu's cities and towns, mayors/governor to follow |
 | GET / POST / PUT / DELETE | `/api/locations` | Saved places (home, school, work, other) |
 | GET / POST / PUT / DELETE | `/api/schedule` | Recurring schedule entries |
 | GET | `/api/alerts` | Active and upcoming alerts (filter by type, severity, area, distance, or near your places) |
@@ -387,7 +387,7 @@ Full request and response shapes live in [`docs/api-contract.md`](docs/api-contr
 **Alert types:** `advisory`, `weather`, `flood`, `closure`, `traffic`, `power`, `water` (plus `news` for stories that aren't alerts)
 **Alert sources:** `tomtom`, `weatherapi`, `facebook`, `sunstar`, `cebudailynews`, `gnews`, `manual`
 
-`weather_snapshots` (latest conditions and forecast per Metro Cebu area) and the LGU tables (`lgu_sources`, `lgu_posts`) are described in [`docs/data-model.md`](docs/data-model.md).
+`weather_snapshots` (latest conditions and forecast for each Cebu city and town) and the LGU tables (`lgu_sources`, `lgu_posts`) are described in [`docs/data-model.md`](docs/data-model.md).
 
 ---
 

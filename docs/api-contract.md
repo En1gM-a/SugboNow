@@ -9,7 +9,7 @@ The frontend mirrors these shapes in `frontend/src/types/api.ts`.
 | --- | --- | --- |
 | GET | `/api/health` | Liveness check (no auth) |
 | GET, PATCH | `/api/profile` | The signed-in user's profile |
-| GET | `/api/areas` | Metro Cebu areas, for the home-city picker |
+| GET | `/api/areas` | Cebu's 53 cities and towns, for the home-city picker |
 | GET | `/api/lgu-sources` | Mayors/governor the user can follow |
 | GET, POST | `/api/locations` | Saved places |
 | PUT, DELETE | `/api/locations/:id` | Change or delete a saved place |
@@ -20,7 +20,7 @@ The frontend mirrors these shapes in `frontend/src/types/api.ts`.
 | GET | `/api/alerts` | Active and upcoming alerts |
 | GET | `/api/alerts/:id` | One alert |
 | GET | `/api/news` | Latest Cebu news |
-| GET | `/api/weather` | Weather for every Metro Cebu area |
+| GET | `/api/weather` | Weather for every Cebu city and town |
 | GET | `/api/weather/pagasa` | PAGASA's Visayas forecast and outlook |
 | GET | `/api/weather/:area` | Weather for one area |
 | GET | `/api/brief/today` | Today's Cebu Daily Brief with leave times |
@@ -118,8 +118,9 @@ Returns the updated profile. `400` with `details` for an unknown `city` or
 
 ### GET /api/areas
 
-Metro Cebu areas, in this order: Cebu City, Mandaue City, Lapu-Lapu City,
-Talisay City, Consolacion, Liloan, Minglanilla, Naga City, Cordova.
+Every city and municipality of Cebu province (53). Metro Cebu's nine come first, in this
+order: Cebu City, Mandaue City, Lapu-Lapu City, Talisay City, Consolacion, Liloan,
+Minglanilla, Naga City, Cordova. The rest follow alphabetically, Alcantara to Tudela.
 
 ```json
 { "areas": [{ "slug": "cebu_city", "name": "Cebu City", "lat": 10.3157, "lng": 123.8854 }] }
