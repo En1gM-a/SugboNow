@@ -1726,6 +1726,106 @@
     translate: 0 -50%;
     --icon: 16px;
   }
+  /* The search and the town list over a place's pin map: side by side where there's room. */
+  .place-find {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: 10px 14px;
+  }
+  .place-search-box {
+    position: relative;
+    min-width: 0;
+  }
+  .place-search-box > .ic {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    color: var(--muted);
+    pointer-events: none;
+    translate: 0 -50%;
+    --icon: 18px;
+  }
+  .field .place-search-box input {
+    padding-inline: 40px 46px;
+    text-overflow: ellipsis;
+  }
+  .place-search-box input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .place-search-clear {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    color: var(--muted);
+    cursor: pointer;
+    transition:
+      color 150ms ease,
+      transform 100ms var(--ease-out);
+    --icon: 16px;
+  }
+  .place-search-clear:active {
+    transform: scale(0.97);
+  }
+  /* Solid, so the map under it never shows through the names. */
+  .place-search-list {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    max-height: 264px;
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--glass-solid);
+    box-shadow: var(--glass-shadow);
+  }
+  .place-search-list[hidden] {
+    display: none;
+  }
+  .place-search-note {
+    padding: 12px 14px;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .place-search-option {
+    display: grid;
+    align-content: center;
+    min-height: 48px;
+    padding: 6px 10px;
+    border-radius: 11px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+  .place-search-option b {
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+  .place-search-option span {
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  .place-search-option[aria-selected="true"] {
+    background: var(--chip);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  @media (hover: hover) {
+    .place-search-option:hover {
+      background: var(--chip);
+    }
+    .place-search-clear:hover {
+      color: var(--ink);
+    }
+  }
   .field-hint {
     font-size: 0.85rem;
     color: var(--muted);
@@ -2442,6 +2542,48 @@
     padding: 0 18px calc(18px + env(safe-area-inset-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  /* A question to answer before something happens, like signing out. Solid, so the page never shows through the words. */
+  .confirm {
+    position: fixed;
+    inset: 0;
+    width: min(400px, calc(100% - 32px));
+    max-height: calc(100svh - 32px);
+    margin: auto;
+    padding: 0;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--glass-solid);
+    box-shadow: var(--glass-shadow);
+    color: var(--ink);
+    animation: card-again 200ms var(--ease-out) backwards;
+  }
+  .confirm::backdrop {
+    background: rgba(6, 10, 20, 0.5);
+  }
+  .confirm-inner {
+    display: grid;
+    gap: 8px;
+    padding: 22px;
+  }
+  .confirm-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .confirm-actions .btn {
+    flex: 1 1 auto;
+    min-height: 48px;
+    padding: 0 14px;
+    white-space: nowrap;
   }
   .pick-list {
     display: grid;
@@ -3723,6 +3865,26 @@
   .span-3 {
     grid-column: span 3;
   }
+  /* Beside the taller "Now" card, the hours fill their card's height instead of leaving its bottom empty. */
+  .hours-card {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+  }
+  .hours {
+    grid-auto-columns: 84px;
+  }
+  .hour {
+    align-content: space-evenly;
+    height: 100%;
+    font-size: 0.9rem;
+  }
+  .hour .wi {
+    font-size: 46px;
+  }
+  .hour b {
+    font-size: 1.3rem;
+    line-height: 1.2;
+  }
 }
 
 @media (min-width: 900px) {
@@ -3983,6 +4145,7 @@
 }
 :root[data-still] .skel,
 :root[data-still] .peek-sheet,
+:root[data-still] .confirm,
 :root[data-still] .profile-screen {
   animation: none;
 }
@@ -3993,6 +4156,7 @@
 @media (prefers-reduced-motion: reduce) {
   .skel,
   .peek-sheet,
+  .confirm,
   .profile-screen {
     animation: none;
   }
