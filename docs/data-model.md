@@ -136,16 +136,16 @@ that stops being used stays until either place is deleted; it costs no requests.
 
 ## public.traffic_flow
 
-The latest TomTom traffic flow for Metro Cebu, added by `0011_add_traffic_flow.sql`.
-One row, replaced by the `ingestTraffic` job with the service role; readable by
-signed-in users. `GET /api/traffic-flow` serves it, and `GET /api/routes` colors
-routes with it.
+The latest TomTom traffic flow, added by `0011_add_traffic_flow.sql`. One row per
+area, each replaced by the `ingestTraffic` job with the service role; readable by
+signed-in users. `GET /api/traffic-flow` serves both together, and `GET /api/routes`
+colors routes with them.
 
 | Column | Type | Notes |
 | --- | --- | --- |
-| `area` | `text`, primary key | `metro_cebu`. |
+| `area` | `text`, primary key | `metro_cebu` (every road, fetched every 15 minutes) or `rest_of_cebu` (the main roads, fetched hourly). |
 | `lines` | `jsonb` object | `{free, medium, heavy}`: arrays of road lines, each `[[lat, lng], …]` in the direction of travel. |
-| `fetched_at` | `timestamptz` | When TomTom's speeds were fetched. The API treats flow over 45 minutes old as none. |
+| `fetched_at` | `timestamptz` | When TomTom's speeds were fetched. The API treats Metro Cebu's flow over 45 minutes old as none, and the rest of Cebu's over 105 minutes. |
 
 ## public.alerts
 

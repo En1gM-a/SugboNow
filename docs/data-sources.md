@@ -8,8 +8,8 @@ provider's dashboard before relying on them.
 
 | Source | What | Key | Job and schedule (Asia/Manila) | Quota use |
 | --- | --- | --- | --- | --- |
-| [TomTom Traffic](https://developer.tomtom.com) Incident Details v5 | Traffic incidents in Metro Cebu | `TOMTOM_API_KEY` | `ingestTraffic`, every 15 min 05:00–22:45 | 72 of 2,500 requests/day |
-| [TomTom Traffic Flow](https://developer.tomtom.com) Vector Flow Tiles v4 | Speed on every road in Metro Cebu, against its free-flow speed | `TOMTOM_API_KEY` | `ingestTraffic`, with the incidents | 49 tiles a run: about 110,000 of 200,000 tiles/month |
+| [TomTom Traffic](https://developer.tomtom.com) Incident Details v5 | Traffic incidents across Cebu (three boxes, rotated) | `TOMTOM_API_KEY` | `ingestTraffic`, every 15 min 05:00–22:45 | 1 request a run: about 2,200 of 2,500 requests/month |
+| [TomTom Traffic Flow](https://developer.tomtom.com) Vector Flow Tiles v4 | Speed on Metro Cebu's roads and the rest of Cebu's main roads, against free-flow speed | `TOMTOM_API_KEY` | `ingestTraffic`, Metro Cebu every run and the rest of Cebu hourly | 41 zoom-13 tiles/run + 89 zoom-12 tiles/hour: about 141,000 of 200,000 tiles/month |
 | [TomTom Routing](https://developer.tomtom.com) Calculate Route v1 | Road routes between saved places, with and without CCLEX | `TOMTOM_API_KEY` | `ingestRoutes`, every 30 min (:20, :50) | Shares the 2,500/day above. 1–2 per new or moved pair of places, then 1–2 per pair a week; at most 40 a run |
 | [WeatherAPI.com](https://www.weatherapi.com) forecast | Conditions, 24-hour forecast, official warnings per area | `WEATHER_API_KEY` | `ingestWeather`, hourly at :05 | 9 areas × 24 × 30 ≈ 6,500 of 100,000 calls/month |
 | [GNews](https://gnews.io) search | Cebu articles about suspensions, floods, closures, utilities, storms | `GNEWS_API_KEY` | `ingestNews`, every 3 hours at :20 | 3 queries × 8 = 24 of 100 requests/day |
@@ -20,26 +20,25 @@ provider's dashboard before relying on them.
 
 ## TomTom
 
-- Bounding box: Metro Cebu, Naga City to Liloan and Talisay to Mactan
-  (`123.75,10.20,124.02,10.45`), only incidents valid now.
+- Bounding boxes: TomTom caps a box at 10,000 km², so Cebu is split into three boxes rotated one per 15-minute run (`[CENTRAL, NORTH, CENTRAL, SOUTH]`), fetching only incidents valid now:
+  - Central Cebu (`123.30,9.95,124.10,10.60`, Metro Cebu, Toledo to Danao, Carcar to Moalboal): every 30 min (`:00`, `:30`).
+  - Northern Cebu (`123.65,10.56,124.61,11.35`, Asturias and Carmen to Daanbantayan, with Bantayan, Malapascua and Camotes): hourly (`:15`).
+  - Southern Cebu (`123.25,9.38,123.75,10.00`, Argao and Badian to Santander): hourly (`:45`).
 - Every incident becomes an alert, `tomtom:<incident id>`, refreshed each run:
   - road closed → `closure`/`high`; flooding → `flood`/`high`
   - accident → `traffic`, `medium` or `high`
   - lane closure and road works → `closure`, by delay
   - congestion → `traffic` by delay: minor `low`, moderate `medium`, major `high`
-- When TomTom gives no end time, the alert lasts an hour, extended while TomTom still reports it.
+- When TomTom gives no end time, the alert lasts at least an hour (or until the box's next turn plus 15 minutes: 45 min central, 75 min north and south), extended while TomTom still reports it.
 
 ### Traffic flow (`ingestTraffic`)
 
-- After the incidents, each run fetches the 49 zoom-13 vector flow tiles over the same box
-  (`/traffic/map/4/tile/flow/relative/…pbf`, `margin=0` so neighbouring tiles don't repeat a road)
-  and saves every road line with a level: heavy under 40% of the road's free-flow speed or
-  closed, medium under 75%, free otherwise. Roads TomTom has no speed for are left out.
-- A run within 10 minutes of the last saved flow keeps it, so duplicate runs (GitHub's timer and
-  Supabase's) don't spend tiles twice. If the flow fails, the alerts are still saved and the run fails.
-- **Quota:** TomTom's pricing page (checked 2026-11-12) lists free allowances per month, with no card:
-  200,000 flow tiles, 2,500 incident requests and 20,000 routing requests. The incidents row
-  above says per day; check the TomTom dashboard, because 72 a day is about 2,200 a month.
+- Each run saves vector flow tiles (`/traffic/map/4/tile/flow/relative/…pbf`, `margin=0` so neighbouring tiles don't repeat a road) as two rows in `public.traffic_flow`:
+  - `metro_cebu`: 41 zoom-13 tiles (Metro Cebu's `123.75,10.20,124.02,10.45` 49-tile box minus 8 open-sea tiles), fetched every 15-minute run.
+  - `rest_of_cebu`: 89 non-overlapping zoom-12 land tiles (the rest of Cebu island, Bantayan, Malapascua and Camotes), fetched hourly (once ≥ 55 min old); lower zoom returns mostly main roads.
+- Saves every road line with a level: heavy under 40% of the road's free-flow speed or closed, medium under 75%, free otherwise. Roads TomTom has no speed for are left out.
+- Duplicate-run guard runs before incidents: if `metro_cebu` flow was saved within 10 minutes, the entire run skips so duplicate timers (GitHub Actions and Supabase `pg_cron`) spend neither incident requests nor tiles twice. Incident and flow errors are isolated: if either fails, the other still saves and the run is marked `failed`.
+- **Quota:** TomTom's pricing page (checked 2026-11-28, free monthly with no card) lists 200,000 flow tiles (~141,000/month used: `(41 × 72 + 89 × 18) × 31`), 2,500 incident requests (~2,232/month), and 20,000 routing requests (separate from the incident cap).
 
 ### Routing (`ingestRoutes`)
 

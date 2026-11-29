@@ -16,7 +16,7 @@ The frontend mirrors these shapes in `frontend/src/types/api.ts`.
 | GET, POST | `/api/schedule` | Recurring trips |
 | PUT, DELETE | `/api/schedule/:id` | Change or delete a trip |
 | GET | `/api/routes` | Road route between two saved places, with and without CCLEX, colored by traffic, with the alerts on it |
-| GET | `/api/traffic-flow` | Traffic on every road in Metro Cebu, for the All Cebu map |
+| GET | `/api/traffic-flow` | Traffic on Metro Cebu's roads and the rest of Cebu's main roads, for the All Cebu map |
 | GET | `/api/alerts` | Active and upcoming alerts |
 | GET | `/api/alerts/:id` | One alert |
 | GET | `/api/news` | Latest Cebu news |
@@ -249,9 +249,10 @@ freshness), never the browser.
 
 ## GET /api/traffic-flow
 
-Traffic on every road in Metro Cebu that TomTom has speeds for, for the All Cebu
-map. The traffic job saves it every 15 minutes, 05:00–22:45 (see Data freshness),
-never the browser.
+Traffic on the roads TomTom has speeds for, for the All Cebu map: every road in
+Metro Cebu, and the main roads of the rest of Cebu. The traffic job saves Metro
+Cebu's every 15 minutes, 05:00–22:45, and the rest of Cebu's every hour (see Data
+freshness), never the browser.
 
 ```json
 {
@@ -265,7 +266,7 @@ never the browser.
 | Field | Notes |
 | --- | --- |
 | `heavy`, `medium`, `free` | Road lines, each `[[lat, lng], …]` in the direction of travel. Heavy (red) is under 40% of the road's free-flow speed, medium (yellow) under 75%, free (green) the rest. A closed road is heavy. |
-| `updatedAt` | When TomTom's speeds were fetched. `null`, with empty lists, when there's no current data: before the first fetch, or when the last one is over 45 minutes old (the job doesn't run overnight). |
+| `updatedAt` | When the newest speeds shown were fetched. Metro Cebu's are left out once over 45 minutes old, the rest of Cebu's once over 105 minutes (the job doesn't run overnight). `null`, with empty lists, when there's no current data: before the first fetch, or overnight. |
 
 - A two-way road has a line for each direction, and the two overlap. Draw `free`, then `medium`, then `heavy`, so the slower direction shows on top.
 - The API keeps the flow it last read and looks for a newer one at most every 30 seconds, so a new flow can show up to 30 seconds after the job saves it. The same goes for `traffic` in `GET /api/routes`.
@@ -570,7 +571,8 @@ database; the API only reads it.
 
 | Data | Updated |
 | --- | --- |
-| Traffic alerts and traffic flow (TomTom) | Every 15 minutes, 05:00–22:45 |
+| Traffic alerts (TomTom) | Every 15 minutes, 05:00–22:45, one part of Cebu a run: around Metro Cebu every 30 minutes, the north and the south every hour |
+| Traffic flow (TomTom) | Metro Cebu every 15 minutes, the rest of Cebu every hour, 05:00–22:45 |
 | Weather and weather alerts (WeatherAPI) | Hourly at :05 |
 | PAGASA Visayas forecast and Cebu thunderstorm alerts | Every 30 minutes (:10, :40) |
 | SunStar / Cebu Daily News stories | Every 30 minutes |
