@@ -104,7 +104,7 @@ function NoTripToday({ i, brief }: { i: number; brief: BriefTodayResponse }) {
       </Card>
     );
   }
-  const day = schedule.data ? nextTripDay(schedule.data) : null;
+  const day = schedule.data ? nextTripDay(schedule.data, brief.date) : null;
   if (day) return <UpcomingTrip i={i} day={day} brief={brief} />;
 
   return (

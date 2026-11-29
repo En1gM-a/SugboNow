@@ -1381,10 +1381,6 @@
       transform: translateX(3px);
     }
   }
-  :root[data-still] .card-hint .ic {
-    transition: none;
-    transform: none !important;
-  }
   .trip-more {
     justify-self: start;
     margin-top: 4px;
@@ -4221,6 +4217,13 @@
 :root[data-still] .progress i {
   transition: opacity 120ms ease;
 }
+:root[data-still] .card-hint .ic {
+  transition: none;
+  transform: none;
+}
+:root[data-still] .card:has(> .card-cover:active) {
+  scale: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .skel,
   .peek-sheet,
@@ -4231,6 +4234,13 @@
   .peek-sheet,
   .progress i {
     transition: opacity 120ms ease;
+  }
+  .card-hint .ic {
+    transition: none;
+    transform: none;
+  }
+  .card:has(> .card-cover:active) {
+    scale: none;
   }
 }
 

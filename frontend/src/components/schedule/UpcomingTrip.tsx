@@ -26,13 +26,12 @@ export function UpcomingTrip({
 }) {
   const [trip, ...others] = day.trips;
   const profile = useProfile();
-  const routes = useRoutes(trip.originLocationId, trip.destinationLocationId);
+  // The API's own figure when the same trip also ran today, so its road route isn't fetched.
+  const today = brief.leaveTimes.find((lt) => lt.scheduleEntryId === trip.id);
+  const routes = useRoutes(today ? null : trip.originLocationId, trip.destinationLocationId);
   const road =
     (profile.data?.allowCclex !== false ? routes.data?.withCclex : routes.data?.withoutCclex) ??
     null;
-
-  // The API's own figure when the same trip also ran today.
-  const today = brief.leaveTimes.find((lt) => lt.scheduleEntryId === trip.id);
   const minutes = today?.baseMinutes ?? (road ? usualMinutes(road) : null);
   const distanceKm = today?.distanceKm ?? road?.distanceKm;
   const leaveAt = minutes === null ? null : usualLeaveAt(trip.arriveBy, minutes);
@@ -74,14 +73,16 @@ export function UpcomingTrip({
       </div>
       {facts.length > 0 && <p className="usual tabular-nums">{facts.join(' · ')}</p>}
       <p className="muted small">
-        {brief.leaveTimes.length > 0 ? 'No more trips today.' : 'No trips today.'} Traffic and
-        floods are added on the day of the trip.
+        {/* "Today" only shows for a brief cached from before midnight, until it refreshes. */}
+        {day.label === 'Today'
+          ? "Today's traffic and floods are on the way."
+          : `${brief.leaveTimes.length > 0 ? 'No more trips today.' : 'No trips today.'} Traffic and floods are added on the day of the trip.`}
       </p>
       {others.length > 0 && (
         <div className="later">
           <h3 className="later-h">
-            {day.label === 'Tomorrow'
-              ? 'Also tomorrow'
+            {day.label === 'Today' || day.label === 'Tomorrow'
+              ? `Also ${day.label.toLowerCase()}`
               : `Also on ${day.label.replace('Next ', '')}`}
           </h3>
           <ul>

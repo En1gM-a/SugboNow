@@ -19,19 +19,24 @@ export interface NextTripDay {
   date: string;
 }
 
-/** The first day after today with a trip, within a week. Null when there are no trips at all. */
+/**
+ * The first day after the brief's day with a trip, within a week. A brief still cached from before midnight counts today
+ * too, so this morning's trip isn't skipped. Null when there are no trips at all.
+ */
 export function nextTripDay(
   schedule: ScheduleEntry[],
+  briefDate: string,
   now: number = Date.now(),
 ): NextTripDay | null {
-  for (let ahead = 1; ahead <= 7; ahead++) {
-    const day = new Date(now + MANILA_OFFSET + ahead * DAY_MS);
+  const today = new Date(now + MANILA_OFFSET);
+  for (let ahead = briefDate < today.toISOString().slice(0, 10) ? 0 : 1; ahead <= 7; ahead++) {
+    const day = new Date(today.getTime() + ahead * DAY_MS);
     const trips = schedule.filter((entry) => entry.daysOfWeek.includes(day.getUTCDay()));
     if (trips.length === 0) continue;
     const name = weekday.format(day);
     return {
       trips: [...trips].sort((a, b) => a.arriveBy.localeCompare(b.arriveBy)),
-      label: ahead === 1 ? 'Tomorrow' : ahead === 7 ? `Next ${name}` : name,
+      label: ahead === 0 ? 'Today' : ahead === 1 ? 'Tomorrow' : ahead === 7 ? `Next ${name}` : name,
       date: day.toISOString().slice(0, 10),
     };
   }
