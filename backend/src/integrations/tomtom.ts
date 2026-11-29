@@ -123,6 +123,10 @@ function describe(incident: TomtomIncident): { title: string; summary: string | 
   return { title, summary: parts.length > 0 ? parts.join(" · ") : null };
 }
 
+// Beyond this distance from every listed area, label the alert "Cebu" instead of a distant
+// city (matches pagasa.ts and newsAlerts.ts; once PR #85's 53 towns land, every town matches).
+const MAX_AREA_KM = 12;
+
 // keepMinutes: how long until TomTom is asked about this incident's box again (incidentBoxAt).
 export function incidentToAlert(incident: TomtomIncident, now: Date, keepMinutes: number): NewAlert | null {
   const point = incidentPoint(incident);
@@ -131,6 +135,7 @@ export function incidentToAlert(incident: TomtomIncident, now: Date, keepMinutes
   const { title, summary } = describe(incident);
   const { startTime, endTime, id, iconCategory, magnitudeOfDelay, delay, length, roadNumbers } = incident.properties;
   const end = endTime ? new Date(endTime) : addMinutes(now, Math.max(DEFAULT_DURATION_MINUTES, keepMinutes));
+  const nearest = nearestArea(point);
   return {
     source: TOMTOM_SOURCE,
     type: kind.type,
@@ -139,7 +144,7 @@ export function incidentToAlert(incident: TomtomIncident, now: Date, keepMinutes
     summary,
     lat: point.lat,
     lng: point.lng,
-    areaName: nearestArea(point).area.name,
+    areaName: nearest.distanceKm <= MAX_AREA_KM ? nearest.area.name : "Cebu",
     startsAt: startTime ?? now.toISOString(),
     // Still reported now, so keep it shown until its box is asked about again.
     endsAt: (end.getTime() < now.getTime() ? addMinutes(now, keepMinutes) : end).toISOString(),

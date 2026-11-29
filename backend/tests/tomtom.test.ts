@@ -105,6 +105,18 @@ describe('incidentToAlert', () => {
       expect(at(lng, lat)).not.toBeNull();
     }
   });
+
+  it('labels distant province incidents as Cebu instead of a faraway Metro Cebu city', () => {
+    const labelAt = (lng: number, lat: number) =>
+      incidentToAlert(incident({}, { type: 'Point', coordinates: [lng, lat] }), now, KEEP)?.areaName;
+    expect(labelAt(123.9, 10.31)).toBe('Cebu City');
+    // Before PR #85 merges, Moalboal falls back to "Cebu" instead of "Naga City"; after PR #85 it is "Moalboal".
+    const moalboal = labelAt(123.3961, 9.9397);
+    expect(moalboal).not.toBe('Naga City');
+    expect(['Cebu', 'Moalboal']).toContain(moalboal);
+    // Remote highlands > 12 km from even all 53 towns stay "Cebu".
+    expect(labelAt(123.8705, 10.5345)).toBe('Cebu');
+  });
 });
 
 describe('incident boxes', () => {
