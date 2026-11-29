@@ -83,6 +83,28 @@ describe('incidentToAlert', () => {
   it('skips incidents without a location', () => {
     expect(incidentToAlert(incident({}, { type: 'LineString', coordinates: [] }), now, KEEP)).toBeNull();
   });
+
+  it('drops incidents in neighbouring provinces outside Cebu, while keeping all parts of Cebu', () => {
+    const at = (lng: number, lat: number) =>
+      incidentToAlert(incident({}, { type: 'Point', coordinates: [lng, lat] }), now, KEEP);
+    // Inside the three rectangular boxes, outside Cebu province:
+    expect(at(124.607, 11.006)).toBeNull(); // Ormoc, Leyte
+    expect(at(124.434, 10.924)).toBeNull(); // Isabel, Leyte
+    expect(at(123.963, 9.952)).toBeNull(); // Tubigon, Bohol
+    expect(at(123.325, 10.335)).toBeNull(); // Vallehermoso, Negros
+    expect(at(123.235, 9.413)).toBeNull(); // San Jose, Negros
+    // Cebu edges and islands stay:
+    for (const [lng, lat] of [
+      [124.5652, 10.8067], // Pilar, Camotes
+      [124.3818, 10.6459], // San Francisco, Camotes
+      [124.113, 11.329], // Malapascua
+      [123.727, 11.2703], // Madridejos, Bantayan
+      [124.054, 10.26], // Olango
+      [123.335, 9.418], // Santander
+    ]) {
+      expect(at(lng, lat)).not.toBeNull();
+    }
+  });
 });
 
 describe('incident boxes', () => {

@@ -27,8 +27,8 @@ const double = (value: number) => {
 // The spec's own example line (Mapbox Vector Tile 2.1, 4.3.5): (2,2) → (2,10) → (10,10).
 const SPEC_LINE = [9, 4, 4, 18, 0, 16, 16, 0];
 
-function flowTile(tags: number[]): Uint8Array {
-  const feature = [...packed(2, tags), ...field(3, 0, [2]), ...packed(4, SPEC_LINE)];
+function flowTile(tags: number[], geometry: number[] = SPEC_LINE): Uint8Array {
+  const feature = [...packed(2, tags), ...field(3, 0, [2]), ...packed(4, geometry)];
   // Keys and values after the feature, which encoders are free to do.
   const layer = [
     ...field(15, 0, [2]),
@@ -78,9 +78,9 @@ describe('TomTom traffic flow', () => {
     expect(FLOW_TILES.metro_cebu).toHaveLength(41);
     expect(FLOW_TILES.metro_cebu.every((tile) => tile.z === 13)).toBe(true);
     const rest = FLOW_TILES.rest_of_cebu;
-    expect(rest).toHaveLength(89);
+    expect(rest).toHaveLength(81);
     expect(rest.every((tile) => tile.z === 12)).toBe(true);
-    expect(new Set(rest.map((tile) => `${tile.x},${tile.y}`)).size).toBe(89);
+    expect(new Set(rest.map((tile) => `${tile.x},${tile.y}`)).size).toBe(81);
     // No road is fetched twice: no zoom-12 tile holds one of Metro Cebu's zoom-13 tiles, sea included.
     const metro = tilesFor(METRO_CEBU_BBOX, 13);
     expect(rest.filter((tile) => metro.some((small) => Math.floor(small.x / 2) === tile.x && Math.floor(small.y / 2) === tile.y))).toEqual([]);
@@ -113,6 +113,17 @@ describe('TomTom traffic flow', () => {
       { level: 'heavy', line: [tilePoint(tile, 2, 2, 4096), tilePoint(tile, 2, 10, 4096), tilePoint(tile, 10, 10, 4096)] },
     ]);
     expect(flowTileToLines(flowTile([]), tile)).toEqual([]);
+  });
+
+  it('drops Negros road lines caught by Santander’s edge tile while keeping Cebu roads', () => {
+    const santanderTile = { z: 12, x: 3450, y: 1940 };
+    // SPEC_LINE near (2, 2) falls on Negros across Tañon Strait.
+    expect(flowTileToLines(flowTile([0, 0]), santanderTile)).toEqual([]);
+    // (3800, 1600) → (3810, 1610) stays on Cebu’s coast in the same tile.
+    const cebuLine = [9, 3800 * 2, 1600 * 2, 10, 20, 20];
+    expect(flowTileToLines(flowTile([0, 0], cebuLine), santanderTile)).toEqual([
+      { level: 'heavy', line: [tilePoint(santanderTile, 3800, 1600, 4096), tilePoint(santanderTile, 3810, 1610, 4096)] },
+    ]);
   });
 });
 

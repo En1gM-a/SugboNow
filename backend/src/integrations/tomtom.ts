@@ -126,7 +126,7 @@ function describe(incident: TomtomIncident): { title: string; summary: string | 
 // keepMinutes: how long until TomTom is asked about this incident's box again (incidentBoxAt).
 export function incidentToAlert(incident: TomtomIncident, now: Date, keepMinutes: number): NewAlert | null {
   const point = incidentPoint(incident);
-  if (!point) return null;
+  if (!point || !isInCebu(point)) return null;
   const kind = classify(incident);
   const { title, summary } = describe(incident);
   const { startTime, endTime, id, iconCategory, magnitudeOfDelay, delay, length, roadNumbers } = incident.properties;
@@ -236,10 +236,10 @@ export async function fetchTomtomRoute(
 
 // ---------------------------------------------------------------------------
 // Traffic Flow, Vector Flow Tiles (v4): the speed on every road, in two parts. Metro Cebu
-// is 41 zoom-13 tiles, fetched every run. The rest of Cebu is 89 zoom-12 tiles, each the
+// is 41 zoom-13 tiles, fetched every run. The rest of Cebu is 81 zoom-12 tiles, each the
 // size of four zoom-13 ones, fetched every hour; TomTom shows fewer road categories at
-// lower zooms, so there it is mostly the main roads. That is (41 × 72 + 89 × 18) × 31,
-// about 141,000 of the 200,000 free tiles a month.
+// lower zooms, so there it is mostly the main roads. That is (41 × 72 + 81 × 18) × 31,
+// about 137,000 of the 200,000 free tiles a month.
 // ---------------------------------------------------------------------------
 
 // Tiles fetched at once, to stay under TomTom's requests-per-second limit.
@@ -254,18 +254,24 @@ export interface TileId {
   y: number;
 }
 
+function tileAt(lat: number, lng: number, zoom: number): TileId {
+  const n = 2 ** zoom;
+  const radians = (lat * Math.PI) / 180;
+  return {
+    z: zoom,
+    x: Math.floor(((lng + 180) / 360) * n),
+    y: Math.floor(((1 - Math.log(Math.tan(radians) + 1 / Math.cos(radians)) / Math.PI) / 2) * n),
+  };
+}
+
 // Every map tile covering a minLon,minLat,maxLon,maxLat box at one zoom.
 export function tilesFor(bbox: string, zoom: number): TileId[] {
   const [minLng, minLat, maxLng, maxLat] = bbox.split(",").map(Number);
-  const n = 2 ** zoom;
-  const column = (lng: number) => Math.floor(((lng + 180) / 360) * n);
-  const row = (lat: number) => {
-    const radians = (lat * Math.PI) / 180;
-    return Math.floor(((1 - Math.log(Math.tan(radians) + 1 / Math.cos(radians)) / Math.PI) / 2) * n);
-  };
+  const start = tileAt(maxLat, minLng, zoom);
+  const end = tileAt(minLat, maxLng, zoom);
   const tiles: TileId[] = [];
-  for (let x = column(minLng); x <= column(maxLng); x++) {
-    for (let y = row(maxLat); y <= row(minLat); y++) tiles.push({ z: zoom, x, y });
+  for (let x = start.x; x <= end.x; x++) {
+    for (let y = start.y; y <= end.y; y++) tiles.push({ z: zoom, x, y });
   }
   return tiles;
 }
@@ -277,17 +283,17 @@ const METRO_SEA = ["6913,3862", "6914,3862", "6915,3862", "6916,3862", "6917,386
 
 // The rest of Cebu, zoom-12 tiles by row (y: [x, ...]). Each holds a named street, a barangay
 // or a landmark, and none overlaps Metro Cebu's tiles, so no road is fetched twice.
-// shortcut: picked once from OpenStreetMap (frontend/src/data/cebuPlaces.json, built 2026-11-25, plus Camotes, which it leaves out) without lone islets; pick again if a road opens in a tile left out.
+// shortcut: picked once from OpenStreetMap (frontend/src/data/cebuPlaces.json, built 2026-11-25) without lone islets, and excluding Camotes (TomTom returns 0 features there at zoom 12); pick again if TomTom adds Camotes z12 flow or a road opens in a tile left out.
 const REST_OF_CEBU_ROWS: Record<number, number[]> = {
   1918: [3455, 3457, 3458, 3459, 3460],
   1919: [3455, 3456, 3458, 3459],
   1920: [3454, 3455, 3456, 3458, 3459],
   1921: [3454, 3457, 3458, 3459],
   1922: [3457, 3458, 3459],
-  1923: [3457, 3458, 3459, 3465],
-  1924: [3456, 3457, 3458, 3459, 3465],
-  1925: [3456, 3457, 3458, 3459, 3462, 3463, 3464],
-  1926: [3455, 3456, 3457, 3458, 3459, 3462, 3463, 3464],
+  1923: [3457, 3458, 3459],
+  1924: [3456, 3457, 3458, 3459],
+  1925: [3456, 3457, 3458, 3459],
+  1926: [3455, 3456, 3457, 3458, 3459],
   1927: [3455, 3456, 3457, 3458, 3459],
   1928: [3455],
   1929: [3454, 3455],
@@ -309,6 +315,23 @@ export const FLOW_TILES: Record<FlowArea, TileId[]> = {
   rest_of_cebu: Object.entries(REST_OF_CEBU_ROWS).flatMap(([y, xs]) => xs.map((x) => ({ z: 12, x, y: Number(y) }))),
 };
 
+const METRO_TILE_KEYS = new Set(tilesFor(METRO_CEBU_BBOX, 13).map((tile) => `${tile.x},${tile.y}`));
+const REST_TILE_KEYS = new Set(FLOW_TILES.rest_of_cebu.map((tile) => `${tile.x},${tile.y}`));
+// Santander's south-tip tile (3450, 1940) crosses Tañon Strait onto Negros Oriental; Cebu
+// stays east of 123.29°E there and north of 9.40°N.
+const isNegrosSouth = (lat: number, lng: number) => lat < 9.4 || (lat < 9.55 && lng < 123.29);
+
+// True when a point falls on Cebu province (main island, Mactan/Olango, Bantayan, Malapascua,
+// or Camotes), keeping out neighbouring Negros, Bohol, and Leyte inside the rectangular boxes.
+export function isInCebu(point: LatLng): boolean {
+  if (isNegrosSouth(point.lat, point.lng)) return false;
+  if (point.lat >= 10.58 && point.lat <= 10.85 && point.lng >= 124.25 && point.lng <= 124.6) return true;
+  const metro = tileAt(point.lat, point.lng, 13);
+  if (METRO_TILE_KEYS.has(`${metro.x},${metro.y}`)) return true;
+  const rest = tileAt(point.lat, point.lng, 12);
+  return REST_TILE_KEYS.has(`${rest.x},${rest.y}`);
+}
+
 // A point in a tile's own units (0..extent, y down) as [lat, lng].
 export function tilePoint(tile: TileId, px: number, py: number, extent: number): LatLngPair {
   const n = 2 ** tile.z;
@@ -322,7 +345,8 @@ export function flowLevel(trafficLevel: number, closed: boolean): FlowLevel {
   return trafficLevel < MEDIUM_BELOW ? "medium" : "free";
 }
 
-// One flow tile's road lines with their levels. Roads without a speed are left out.
+// One flow tile's road lines with their levels. Roads without a speed (and any Negros lines
+// caught by Santander's edge tile) are left out.
 export function flowTileToLines(bytes: Uint8Array, tile: TileId): Array<{ level: FlowLevel; line: LatLngPair[] }> {
   const layer = readVectorTile(bytes).find((candidate) => candidate.name === "Traffic flow");
   if (!layer) return [];
@@ -333,7 +357,9 @@ export function flowTileToLines(bytes: Uint8Array, tile: TileId): Array<{ level:
     const level = flowLevel(typeof trafficLevel === "number" ? trafficLevel : 0, closed);
     return feature.lines
       .filter((line) => line.length > 1)
-      .map((line) => ({ level, line: line.map(([px, py]) => tilePoint(tile, px, py, layer.extent)) }));
+      .map((line) => line.map(([px, py]) => tilePoint(tile, px, py, layer.extent)))
+      .filter((line) => !line.some(([lat, lng]) => isNegrosSouth(lat, lng)))
+      .map((line) => ({ level, line }));
   });
 }
 
