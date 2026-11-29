@@ -3,6 +3,7 @@
 
 import { queryOptions } from '@tanstack/react-query';
 import type {
+  Alert,
   AlertsQuery,
   AlertsResponse,
   AreasResponse,
@@ -43,6 +44,13 @@ export const queries = {
       queryFn: () => apiFetch<LguSourcesResponse>('/lgu-sources'),
       staleTime: STALE.forever,
       select: (d) => d.sources,
+    }),
+  // A static file of this app, not the API: the places the map search looks through. Imported here only when it's used.
+  cebuPlaces: () =>
+    queryOptions({
+      queryKey: ['cebu-places'],
+      queryFn: () => import('./placeSearch').then((mod) => mod.loadPlaceIndex()),
+      staleTime: STALE.forever,
     }),
   locations: () =>
     queryOptions({ queryKey: ['locations'], queryFn: () => apiFetch<LocationsResponse>('/locations'), staleTime: STALE.forever }),
@@ -88,6 +96,12 @@ export const queries = {
       refetchInterval: STALE.alerts,
     });
   },
+  alert: (id: string) =>
+    queryOptions({
+      queryKey: ['alert', id],
+      queryFn: () => apiFetch<Alert>(`/alerts/${encodeURIComponent(id)}`),
+      staleTime: STALE.alerts,
+    }),
   news: (limit = 20, area?: string) => {
     const params = new URLSearchParams({ limit: String(limit) });
     if (area) params.set('area', area);
