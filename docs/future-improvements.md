@@ -34,7 +34,7 @@ The code references were checked on 2026-11-06 against `main`, after #49 landed.
 
 ## 3. Side panel labels
 
-**Done:** each button on the desktop rail, Sign out included, shows its name in a dark label beside it on hover and on keyboard focus (`.rail-tip` in `frontend/src/index.css`, used in `frontend/src/components/layout/AppShell.tsx`). It replaces the browser `title`. It slides out in 150 ms, and only fades in still mode.
+**Done:** each button on the desktop rail, Sign out included, shows its name in a dark label beside it on hover and on keyboard focus (`.rail-tip` in `frontend/src/index.css`, used in `frontend/src/components/layout/AppShell.tsx`). It replaces the browser `title`. It slides out in 150 ms, and only fades in still mode. Esc hides the labels, and the pointer can move onto a shown one (WCAG 1.4.13).
 
 **Asked for:** hovering an icon in the side panel shows a label saying what it is, styled to match the theme.
 

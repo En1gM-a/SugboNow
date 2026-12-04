@@ -4068,9 +4068,19 @@
       opacity 100ms ease,
       translate 100ms var(--ease-in);
   }
+  /* Spans the gap to the button, so the pointer can move onto a shown label without losing it (WCAG 1.4.13). */
+  .rail-tip::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 100%;
+    bottom: 0;
+    width: 15px;
+  }
   .rail-btn:focus-visible .rail-tip {
     opacity: 1;
     translate: 0 -50%;
+    pointer-events: auto;
     transition:
       opacity 150ms var(--ease-out),
       translate 150ms var(--ease-out);
@@ -4088,12 +4098,21 @@
   .rail-btn:hover .rail-tip {
     opacity: 1;
     translate: 0 -50%;
+    pointer-events: auto;
     transition:
       opacity 150ms var(--ease-out),
       translate 150ms var(--ease-out);
   }
   :root[data-still] .rail-btn:hover .rail-tip {
     transition: opacity 100ms ease;
+  }
+}
+
+/* Esc hides the labels (AppShell's NavRail) until the pointer leaves the rail or focus moves. */
+@media (min-width: 1024px) {
+  .rail[data-hushed] .rail-btn .rail-tip {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 
