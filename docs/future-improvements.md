@@ -34,6 +34,8 @@ The code references were checked on 2026-11-06 against `main`, after #49 landed.
 
 ## 3. Side panel labels
 
+**Done:** each button on the desktop rail, Sign out included, shows its name in a dark label beside it on hover and on keyboard focus (`.rail-tip` in `frontend/src/index.css`, used in `frontend/src/components/layout/AppShell.tsx`). It replaces the browser `title`. It slides out in 150 ms, and only fades in still mode. Esc hides the labels, and the pointer can move onto a shown one (WCAG 1.4.13).
+
 **Asked for:** hovering an icon in the side panel shows a label saying what it is, styled to match the theme.
 
 **Today:** the rail's buttons only have a browser `title` (`frontend/src/components/layout/AppShell.tsx`). It shows late and can't follow the theme.
@@ -43,6 +45,8 @@ The code references were checked on 2026-11-06 against `main`, after #49 landed.
 - Only the desktop rail needs it. The phone tab bar already shows labels.
 
 ## 4. Current time
+
+**Done:** the header shows the time in Manila beside the date ("Fri, Dec 4 9:14 AM"), written like the leave times. `HeaderClock` in `frontend/src/components/layout/Header.tsx` turns it over at the start of each minute (`useMinute` in `frontend/src/hooks/useBrowser.ts`), and the date changes with it at midnight. It also catches up as soon as the page is shown again, because a timer can fire late after a phone or laptop sleeps.
 
 **Asked for:** show what time it is now.
 

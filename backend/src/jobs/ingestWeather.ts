@@ -20,14 +20,14 @@ export interface IngestWeatherDeps {
   fetchForecast?: (apiKey: string, area: CebuArea) => Promise<WeatherApiForecast>;
 }
 
-// WeatherAPI.com: current conditions and forecast per Metro Cebu area, plus
-// rain and official-warning alerts.
+// WeatherAPI.com: current conditions and forecast for each of Cebu's cities and
+// towns, plus rain and official-warning alerts.
 export function createIngestWeatherJob(deps: IngestWeatherDeps): Job {
   const fetchForecast = deps.fetchForecast ?? fetchWeatherForecast;
   return {
     name: "ingestWeather",
     schedule: "5 * * * *", // hourly at :05
-    description: "WeatherAPI.com conditions and forecast per Metro Cebu area",
+    description: "WeatherAPI.com conditions and forecast for each Cebu city and town",
     async run(now) {
       if (!deps.apiKey) return { status: "skipped", detail: "WEATHER_API_KEY is not set" };
       const alerts: NewAlert[] = [];

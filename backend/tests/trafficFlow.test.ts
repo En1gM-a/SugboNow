@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { flowLevel, flowTileToLines, METRO_CEBU_BBOX, tilePoint, tilesFor } from '../src/integrations/tomtom.js';
+import { FLOW_TILES, flowLevel, flowTileToLines, METRO_CEBU_BBOX, tilePoint, tilesFor } from '../src/integrations/tomtom.js';
 import { colorRoute, createTrafficFlowService } from '../src/services/trafficFlow.service.js';
-import type { TrafficFlowLines, TrafficFlowRow } from '../src/types/index.js';
+import type { FlowArea, TrafficFlowLines, TrafficFlowRow } from '../src/types/index.js';
 import { readVectorTile } from '../src/utils/vectorTile.js';
 
 // A tiny protobuf writer, to build tiles the way TomTom sends them.
@@ -27,8 +27,8 @@ const double = (value: number) => {
 // The spec's own example line (Mapbox Vector Tile 2.1, 4.3.5): (2,2) → (2,10) → (10,10).
 const SPEC_LINE = [9, 4, 4, 18, 0, 16, 16, 0];
 
-function flowTile(tags: number[]): Uint8Array {
-  const feature = [...packed(2, tags), ...field(3, 0, [2]), ...packed(4, SPEC_LINE)];
+function flowTile(tags: number[], geometry: number[] = SPEC_LINE): Uint8Array {
+  const feature = [...packed(2, tags), ...field(3, 0, [2]), ...packed(4, geometry)];
   // Keys and values after the feature, which encoders are free to do.
   const layer = [
     ...field(15, 0, [2]),
@@ -74,6 +74,24 @@ describe('TomTom traffic flow', () => {
     expect(new Set(tiles.map((tile) => `${tile.x},${tile.y}`)).size).toBe(49);
   });
 
+  it('asks for Metro Cebu without its open sea, and for the rest of Cebu around it at zoom 12', () => {
+    expect(FLOW_TILES.metro_cebu).toHaveLength(41);
+    expect(FLOW_TILES.metro_cebu.every((tile) => tile.z === 13)).toBe(true);
+    const rest = FLOW_TILES.rest_of_cebu;
+    expect(rest).toHaveLength(81);
+    expect(rest.every((tile) => tile.z === 12)).toBe(true);
+    expect(new Set(rest.map((tile) => `${tile.x},${tile.y}`)).size).toBe(81);
+    // No road is fetched twice: no zoom-12 tile holds one of Metro Cebu's zoom-13 tiles, sea included.
+    const metro = tilesFor(METRO_CEBU_BBOX, 13);
+    expect(rest.filter((tile) => metro.some((small) => Math.floor(small.x / 2) === tile.x && Math.floor(small.y / 2) === tile.y))).toEqual([]);
+  });
+
+  it('stays well inside the free 200,000 tiles a month', () => {
+    // Metro Cebu every run (72 a day), the rest of Cebu every hour (18 a day), in a 31-day month.
+    // The room left is for runs started by hand.
+    expect((FLOW_TILES.metro_cebu.length * 72 + FLOW_TILES.rest_of_cebu.length * 18) * 31).toBeLessThan(150_000);
+  });
+
   it('places a point inside the tile it falls in', () => {
     const [tile] = tilesFor('123.8854,10.3157,123.8854,10.3157', 13);
     const [top, left] = tilePoint(tile, 0, 0, 4096);
@@ -95,6 +113,17 @@ describe('TomTom traffic flow', () => {
       { level: 'heavy', line: [tilePoint(tile, 2, 2, 4096), tilePoint(tile, 2, 10, 4096), tilePoint(tile, 10, 10, 4096)] },
     ]);
     expect(flowTileToLines(flowTile([]), tile)).toEqual([]);
+  });
+
+  it('drops Negros road lines caught by Santander’s edge tile while keeping Cebu roads', () => {
+    const santanderTile = { z: 12, x: 3450, y: 1940 };
+    // SPEC_LINE near (2, 2) falls on Negros across Tañon Strait.
+    expect(flowTileToLines(flowTile([0, 0]), santanderTile)).toEqual([]);
+    // (3800, 1600) → (3810, 1610) stays on Cebu’s coast in the same tile.
+    const cebuLine = [9, 3800 * 2, 1600 * 2, 10, 20, 20];
+    expect(flowTileToLines(flowTile([0, 0], cebuLine), santanderTile)).toEqual([
+      { level: 'heavy', line: [tilePoint(santanderTile, 3800, 1600, 4096), tilePoint(santanderTile, 3810, 1610, 4096)] },
+    ]);
   });
 });
 
@@ -167,9 +196,32 @@ describe('route colors', () => {
 
   it('only shows flow from the last 45 minutes', async () => {
     const row: TrafficFlowRow = { area: 'metro_cebu', lines: flow, fetched_at: '2026-11-12T00:00:00Z' };
-    const at = (iso: string) => createTrafficFlowService({ get: vi.fn(async () => row) }, () => new Date(iso)).current();
+    const get = vi.fn(async (area: FlowArea) => (area === 'metro_cebu' ? row : null));
+    const at = (iso: string) => createTrafficFlowService({ get }, () => new Date(iso)).current();
     expect(await at('2026-11-12T00:45:00Z')).toBe(row);
     expect(await at('2026-11-12T00:46:00Z')).toBeNull();
+  });
+
+  it('joins Metro Cebu and the rest of Cebu, each for as long as it is recent enough', async () => {
+    const line = (lng: number): Array<[number, number]> => [
+      [10.3, lng],
+      [10.3, lng + 0.01],
+    ];
+    const metro: TrafficFlowRow = { area: 'metro_cebu', lines: { free: [line(123.88)], medium: [], heavy: [] }, fetched_at: '2026-11-12T01:00:00Z' };
+    // The rest of Cebu is fetched hourly, so it can be older than Metro Cebu's.
+    const rest: TrafficFlowRow = { area: 'rest_of_cebu', lines: { free: [line(123.6)], medium: [], heavy: [line(123.5)] }, fetched_at: '2026-11-12T00:30:00Z' };
+    const state = { at: Date.parse('2026-11-12T01:05:00Z') };
+    const service = createTrafficFlowService({ get: vi.fn(async (area: FlowArea) => (area === 'metro_cebu' ? metro : rest)) }, () => new Date(state.at));
+
+    const both = await service.current();
+    expect(both).toEqual({ lines: { free: [line(123.88), line(123.6)], medium: [], heavy: [line(123.5)] }, fetched_at: metro.fetched_at });
+    state.at += 30_000;
+    expect(await service.current()).toBe(both);
+    // Metro Cebu's is over 45 minutes old; the rest of Cebu's shows up to 105 minutes.
+    state.at = Date.parse('2026-11-12T01:50:00Z');
+    expect(await service.current()).toBe(rest);
+    state.at = Date.parse('2026-11-12T02:16:00Z');
+    expect(await service.current()).toBeNull();
   });
 });
 
@@ -177,41 +229,46 @@ describe('the flow kept between requests', () => {
   const first: TrafficFlowRow = { area: 'metro_cebu', lines: { heavy: [], medium: [], free: [] }, fetched_at: '2026-11-12T00:00:00Z' };
   const second: TrafficFlowRow = { ...first, fetched_at: '2026-11-12T00:15:00Z' };
 
-  // A database holding `saved`: like the real one, it answers null to a caller
-  // that already holds the flow saved.
+  // A database holding `saved` for Metro Cebu and nothing for the rest of Cebu: like the
+  // real one, it answers null to a caller that already holds the flow saved.
   function setup() {
     const state = { saved: first as TrafficFlowRow | null, at: Date.parse('2026-11-12T00:01:00Z') };
-    const get = vi.fn(async (heldFetchedAt?: string) => (state.saved && state.saved.fetched_at !== heldFetchedAt ? state.saved : null));
-    return { state, get, service: createTrafficFlowService({ get }, () => new Date(state.at)) };
+    const get = vi.fn(async (area: FlowArea, heldFetchedAt?: string) =>
+      area === 'metro_cebu' && state.saved && state.saved.fetched_at !== heldFetchedAt ? state.saved : null,
+    );
+    // The database reads so far: one per area each time.
+    const reads = () => get.mock.calls.filter(([area]) => area === 'metro_cebu').length;
+    return { state, get, reads, service: createTrafficFlowService({ get }, () => new Date(state.at)) };
   }
 
   it('serves the flow it holds for 30 seconds without asking the database', async () => {
-    const { state, get, service } = setup();
+    const { state, get, reads, service } = setup();
     expect(await service.current()).toBe(first);
     state.at += 29_000;
     expect(await service.current()).toBe(first);
-    expect(get).toHaveBeenCalledTimes(1);
+    expect(reads()).toBe(1);
+    expect(get).toHaveBeenCalledWith('rest_of_cebu', undefined);
   });
 
   it('then asks only for a newer flow, and keeps the one it holds when there is none', async () => {
-    const { state, get, service } = setup();
+    const { state, get, reads, service } = setup();
     await service.current();
     state.at += 30_000;
     expect(await service.current()).toBe(first);
-    expect(get).toHaveBeenLastCalledWith(first.fetched_at);
+    expect(get).toHaveBeenCalledWith('metro_cebu', first.fetched_at);
 
     state.saved = second;
     state.at += 30_000;
     expect(await service.current()).toBe(second);
-    expect(get).toHaveBeenCalledTimes(3);
+    expect(reads()).toBe(3);
   });
 
   it('shares one read between requests that arrive together', async () => {
-    const { get, service } = setup();
+    const { reads, service } = setup();
     const [map, route] = await Promise.all([service.current(), service.current()]);
     expect(map).toBe(first);
     expect(route).toBe(first);
-    expect(get).toHaveBeenCalledTimes(1);
+    expect(reads()).toBe(1);
   });
 
   it('asks again after a failed read, and when nothing is saved yet', async () => {

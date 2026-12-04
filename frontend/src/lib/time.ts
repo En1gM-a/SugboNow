@@ -36,3 +36,10 @@ const headerDate = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', w
 export function shortDate(date: Date = new Date()): string {
   return headerDate.format(date);
 }
+
+const headerClock = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' });
+
+/** "6:43 AM", written like the leave times. */
+export function clockTime(date: Date = new Date()): string {
+  return headerClock.format(date);
+}

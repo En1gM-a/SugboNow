@@ -109,9 +109,11 @@ export function parsePagasaRegional(html: string): PagasaRegionalPage {
   };
 }
 
-const areaFor = (name: string): CebuArea | undefined => CEBU_AREAS.find((area) => area.aliases.some((alias) => alias.test(name)));
+// The town's own name, or a news alias ("Lapu Lapu City"). Names here are inside "#Cebu(...)", so they can't be another province's.
+const areaFor = (name: string): CebuArea | undefined =>
+  CEBU_AREAS.find((area) => area.name.toLowerCase() === name.toLowerCase() || area.aliases.some((alias) => alias.test(name)));
 
-// "MandaueCity" → "Mandaue City"; a Metro Cebu town gets its usual name ("LapuLapuCity" → "Lapu-Lapu City").
+// "MandaueCity" → "Mandaue City"; a Cebu town gets its usual name ("LapuLapuCity" → "Lapu-Lapu City").
 function townName(raw: string): string {
   const name = raw.trim().replace(/([a-z])([A-Z])/g, "$1 $2");
   return areaFor(name)?.name ?? name;
@@ -130,7 +132,7 @@ export function cebuWeatherAlerts(advisories: PagasaAdvisory[], now: Date, sourc
 
     const towns = [...new Set(groups.flatMap((group) => (group[1] ?? "").split(/,|\band\b/).map(townName).filter(Boolean)))];
     const where = towns.length > 0 ? towns.join(", ") : "Cebu";
-    // One alert per Metro Cebu area named, so each matches the places near it; otherwise one for Cebu with no pin.
+    // One alert per Cebu town named, so each matches the places near it; otherwise one for Cebu with no pin.
     const areas = [...new Set(towns.map(areaFor).filter((area): area is CebuArea => Boolean(area)))];
     const hazard = advisory.text.match(/^(.*?)\s+(?:are|is)\s+(?:expected|being experienced)/i)?.[1];
     return (areas.length > 0 ? areas : [null]).map((area) => ({

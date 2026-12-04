@@ -311,7 +311,7 @@ Quotas below were current when this README was written. Re-check each provider's
 
 | Data | Source | Key needed | Free tier / notes |
 | --- | --- | --- | --- |
-| Traffic incidents | [TomTom Traffic API](https://developer.tomtom.com) | Yes | 2,500 free non-tile requests/day |
+| Traffic incidents, flow and routes | [TomTom Traffic API](https://developer.tomtom.com) | Yes | Free each month: 2,500 incident requests, 200,000 tiles, 20,000 routes |
 | Weather, forecast, warnings | [WeatherAPI.com](https://www.weatherapi.com) | Yes | 100,000 calls/month |
 | News | [GNews](https://gnews.io) | Yes | 100 requests/day, about 1 request/second, non-commercial use |
 | Local news and advisories | SunStar (RSS) | No | Local-news feed, filtered to Cebu stories |
@@ -336,12 +336,12 @@ All times are Manila time (`Asia/Manila`).
 | Job | Schedule | Quota check |
 | --- | --- | --- |
 | `ingestTraffic` | Every 15 min, 05:00–22:45 | 72 runs/day. Each fetches the incidents and 49 traffic-flow tiles: about 110,000 of TomTom's 200,000 free tiles/month |
-| `ingestWeather` | Hourly at :05 | 9 areas, about 6,500 calls/month, under 100,000 |
+| `ingestWeather` | Hourly at :05 | 53 cities and towns, about 39,000 calls/month, under 100,000 |
 | `ingestNews` | Every 3 hours at :20 | 3 queries, so 24 calls/day, under 100 |
 | `ingestSunstar` | Every 30 min | Be polite, cache aggressively |
 | `ingestCebuDailyNews` | Every 30 min (offset 15 min) | Be polite, cache aggressively |
 | `ingestPagasa` | Every 30 min (:10, :40) | Public page, no key |
-| `ingestRoutes` | Every 30 min (:20, :50) | TomTom Routing, same key and quota as traffic; only new or moved places, else weekly |
+| `ingestRoutes` | Every 30 min (:20, :50) | TomTom Routing, same key as traffic, 20,000 routes/month; only new or moved places, else weekly |
 
 Every job writes normalized rows into `alerts` with a unique `fingerprint` so re-runs never create duplicates; the weather job also replaces each area's row in `weather_snapshots`. `npm run job -- <name>` (inside `backend/`) runs one immediately.
 
@@ -357,14 +357,14 @@ Full request and response shapes live in [`docs/api-contract.md`](docs/api-contr
 | --- | --- | --- |
 | GET | `/api/health` | Liveness check |
 | GET / PATCH | `/api/profile` | The signed-in user's profile (name, city to follow, followed mayor, commute) |
-| GET | `/api/areas`, `/api/lgu-sources` | Picker lists: Metro Cebu areas, mayors/governor to follow |
+| GET | `/api/areas`, `/api/lgu-sources` | Picker lists: Cebu's cities and towns, mayors/governor to follow |
 | GET / POST / PUT / DELETE | `/api/locations` | Saved places (home, school, work, other) |
 | GET / POST / PUT / DELETE | `/api/schedule` | Recurring schedule entries |
 | GET | `/api/alerts` | Active and upcoming alerts (filter by type, severity, area, distance, or near your places) |
 | GET | `/api/news` | Latest Cebu news |
 | GET | `/api/weather` | Current weather and 24-hour forecast per area |
 | GET | `/api/routes` | Road route between two saved places, colored by traffic, with the alerts on it |
-| GET | `/api/traffic-flow` | Traffic on every road in Metro Cebu (TomTom flow), for the All Cebu map |
+| GET | `/api/traffic-flow` | Traffic on Metro Cebu's roads and the rest of Cebu's main roads (TomTom flow), for the All Cebu map |
 | GET | `/api/brief/today` | Today's personalized brief with leave times |
 | POST / GET | `/api/lgu-posts/refresh`, `/api/lgu-posts/latest` | The followed mayor's latest Facebook posts |
 
@@ -387,7 +387,7 @@ Full request and response shapes live in [`docs/api-contract.md`](docs/api-contr
 **Alert types:** `advisory`, `weather`, `flood`, `closure`, `traffic`, `power`, `water` (plus `news` for stories that aren't alerts)
 **Alert sources:** `tomtom`, `weatherapi`, `facebook`, `sunstar`, `cebudailynews`, `gnews`, `manual`
 
-`weather_snapshots` (latest conditions and forecast per Metro Cebu area) and the LGU tables (`lgu_sources`, `lgu_posts`) are described in [`docs/data-model.md`](docs/data-model.md).
+`weather_snapshots` (latest conditions and forecast for each Cebu city and town) and the LGU tables (`lgu_sources`, `lgu_posts`) are described in [`docs/data-model.md`](docs/data-model.md).
 
 ---
 
