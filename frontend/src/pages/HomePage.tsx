@@ -297,7 +297,7 @@ function SignUpForm({ active, play, headingRef, locked, onSwitch, onGoogle, onSi
     if (busy || locked) return;
     const found: SignUpErrors = {};
     if (setup && !firstName.trim()) found.firstName = 'Enter your first name.';
-    if (!city) found.city = 'Pick your city or town.';
+    if (!city) found.city = 'Pick a city or town to follow.';
     if (!address.trim()) found.address = 'Add your barangay or street.';
     if (!mayor) found.mayor = 'Pick the mayor to follow.';
     setErrors(found);
@@ -369,7 +369,7 @@ function SignUpForm({ active, play, headingRef, locked, onSwitch, onGoogle, onSi
               <RiseWords key={play?.token ?? 'still'} text="Create your account" play={active && Boolean(play)} delay={play?.delay ?? 0} />
             </h2>
             <p className="sub" data-row style={vars({ '--k': row++ })}>
-              Bag-o ka diri? Next you tell us where you live and which mayor to follow.
+              Bag-o ka diri? Next you pick a city and a mayor to follow.
             </p>
             <Field id="su-name" row={row++} label="First name" autoComplete="given-name" maxLength={40} value={firstName} onChange={(e) => setFirstName(e.target.value)} error={errors.firstName} ref={inputs.firstName} />
             <Field
@@ -419,10 +419,10 @@ function SignUpForm({ active, play, headingRef, locked, onSwitch, onGoogle, onSi
           </m.div>
           <m.div key={`two-${googleReturn}`} className={cx('su-step', shown !== 2 && 'off')} inert={shown !== 2} initial={false} animate={{ opacity: shown === 2 ? 1 : 0, x: shown === 2 ? 0 : 16 }} transition={STEP_SPRING}>
             <h2 id="h-signup-2" ref={shown === 2 ? headingRef : undefined} tabIndex={-1}>
-              Where you live
+              Your city and mayor
             </h2>
             <p className="sub" data-row style={vars({ '--k': rowTwo++ })}>
-              Asa ka nagpuyo? This sets your weather and whose class suspensions you see.
+              Asa ka? Pick the city whose weather you want. It doesn&apos;t have to be the one you live in.
             </p>
             {setup && (
               <Field id="su-name-google" row={rowTwo++} label="First name" autoComplete="given-name" maxLength={40} value={firstName} onChange={(e) => setFirstName(e.target.value)} error={errors.firstName} ref={inputs.setupName} />
@@ -430,7 +430,7 @@ function SignUpForm({ active, play, headingRef, locked, onSwitch, onGoogle, onSi
             <SelectField
               id="su-city"
               row={rowTwo++}
-              label="Home city"
+              label="City to follow"
               value={city}
               onChange={(e) => {
                 setCity(e.target.value);
@@ -439,7 +439,7 @@ function SignUpForm({ active, play, headingRef, locked, onSwitch, onGoogle, onSi
               error={errors.city}
               ref={inputs.city}
             >
-              <option value="">Choose your city or town</option>
+              <option value="">Choose a city or town</option>
               {HOME_CITIES.map((c) => (
                 <option key={c.slug} value={c.slug}>
                   {c.name}
@@ -449,7 +449,7 @@ function SignUpForm({ active, play, headingRef, locked, onSwitch, onGoogle, onSi
             <Field
               id="su-address"
               row={rowTwo++}
-              label="Address"
+              label="Home address"
               autoComplete="street-address"
               maxLength={200}
               hint="A barangay or street is enough."

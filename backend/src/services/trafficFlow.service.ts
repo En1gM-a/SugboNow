@@ -1,13 +1,23 @@
 // Current traffic for the API: every road for the All Cebu map (GET /api/traffic-flow)
 // and the colors along a route (GET /api/routes), from the flow the traffic job saved.
 
-import { FLOW_LEVELS, type FlowLevel, type RouteTraffic, type TrafficFlowLines, type TrafficFlowRow } from "../types";
+import {
+  FLOW_AREAS,
+  FLOW_LEVELS,
+  type FlowArea,
+  type FlowLevel,
+  type RouteTraffic,
+  type TrafficFlow,
+  type TrafficFlowLines,
+  type TrafficFlowRow,
+} from "../types";
 import { flatProjection, round5, segmentDistanceM, type LatLngPair } from "../utils/geo";
 import type { TrafficFlowRepository } from "./trafficFlow.repository";
 
-// The traffic job runs every 15 minutes, 05:00–22:45. Older flow means the job
-// stopped or it's night, and old traffic mustn't pass for current.
-const STALE_AFTER_MS = 45 * 60_000;
+// The traffic job runs every 15 minutes, 05:00–22:45, and fetches Metro Cebu's flow every
+// run and the rest of Cebu's every hour. Older flow means the job stopped or it's night,
+// and old traffic mustn't pass for current.
+const STALE_AFTER_MS: Record<FlowArea, number> = { metro_cebu: 45 * 60_000, rest_of_cebu: 105 * 60_000 };
 // How long the flow last read is served before the database is asked for a newer
 // one. A page asks for the map and a route together, and that is one read.
 const RECHECK_MS = 30_000;
@@ -29,23 +39,27 @@ interface FlowSegment {
 }
 
 export function createTrafficFlowService(repo: Pick<TrafficFlowRepository, "get">, now: () => Date = () => new Date()) {
-  // The flow last read, kept for as long as this process lives. Its lines are
-  // about 400 KB and only change when the traffic job saves new ones, so the
-  // database is asked for them again only when it holds a newer flow.
-  let held: TrafficFlowRow | null = null;
+  // Each area's flow last read, kept for as long as this process lives. The lines only
+  // change when the traffic job saves new ones (Metro Cebu's are about 400 KB), so the
+  // database is asked for an area again only when it holds a newer flow.
+  const held = new Map<FlowArea, TrafficFlowRow>();
   let checkedAt = Number.NEGATIVE_INFINITY;
-  let reading: Promise<TrafficFlowRow | null> | null = null;
+  let reading: Promise<void> | null = null;
+  // The last two areas put together, so they are joined once, not on every request.
+  let joined: { key: string; flow: TrafficFlow } | null = null;
 
   // Requests arriving together share one read.
-  function saved(): Promise<TrafficFlowRow | null> {
-    if (now().getTime() - checkedAt < RECHECK_MS) return Promise.resolve(held);
-    reading ??= repo
-      .get(held?.fetched_at)
-      .then((newer) => {
+  function refresh(): Promise<void> {
+    if (now().getTime() - checkedAt < RECHECK_MS) return Promise.resolve();
+    reading ??= Promise.all(
+      FLOW_AREAS.map(async (area) => {
         // No answer while holding a flow means that flow is still the one saved.
-        if (newer) held = newer;
+        const newer = await repo.get(area, held.get(area)?.fetched_at);
+        if (newer) held.set(area, newer);
+      }),
+    )
+      .then(() => {
         checkedAt = now().getTime();
-        return held;
       })
       .finally(() => {
         reading = null;
@@ -54,11 +68,23 @@ export function createTrafficFlowService(repo: Pick<TrafficFlowRepository, "get"
   }
 
   return {
-    // The latest flow, or null when there's none recent enough to show. The same
-    // object comes back until a newer flow is saved.
-    async current(): Promise<TrafficFlowRow | null> {
-      const row = await saved();
-      return row && now().getTime() - Date.parse(row.fetched_at) <= STALE_AFTER_MS ? row : null;
+    // The lines of every area with a flow recent enough to show, or null when there's
+    // none. The same object comes back until a newer flow is saved.
+    async current(): Promise<TrafficFlow | null> {
+      await refresh();
+      const at = now().getTime();
+      const rows = FLOW_AREAS.flatMap((area) => {
+        const row = held.get(area);
+        return row && at - Date.parse(row.fetched_at) <= STALE_AFTER_MS[area] ? [row] : [];
+      });
+      if (rows.length <= 1) return rows[0] ?? null;
+      const key = rows.map((row) => row.fetched_at).join();
+      if (joined?.key !== key) {
+        const lines = (level: FlowLevel) => rows.flatMap((row) => row.lines[level]);
+        const fetchedAt = rows.reduce((a, b) => (Date.parse(a.fetched_at) >= Date.parse(b.fetched_at) ? a : b)).fetched_at;
+        joined = { key, flow: { lines: { free: lines("free"), medium: lines("medium"), heavy: lines("heavy") }, fetched_at: fetchedAt } };
+      }
+      return joined.flow;
     },
   };
 }

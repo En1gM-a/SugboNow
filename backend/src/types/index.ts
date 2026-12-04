@@ -145,12 +145,18 @@ export interface PlaceRouteRow {
 export const FLOW_LEVELS = ["free", "medium", "heavy"] as const;
 export type FlowLevel = (typeof FLOW_LEVELS)[number];
 export type TrafficFlowLines = Record<FlowLevel, Array<Array<[number, number]>>>;
+// One row per area, fetched on its own schedule.
+export const FLOW_AREAS = ["metro_cebu", "rest_of_cebu"] as const;
+export type FlowArea = (typeof FLOW_AREAS)[number];
 
 export interface TrafficFlowRow {
-  area: string;
+  area: FlowArea;
   lines: TrafficFlowLines;
   fetched_at: string;
 }
+
+// The flow shown: the current areas' lines together, fetched_at the newest of theirs.
+export type TrafficFlow = Pick<TrafficFlowRow, "lines" | "fetched_at">;
 
 // A stretch of a route at one traffic level; null where TomTom has no speed for the road.
 export interface RouteTraffic {
