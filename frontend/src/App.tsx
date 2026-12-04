@@ -5,6 +5,7 @@ import type { RouteHandle } from '@/components/layout/Header';
 import { PageSkeleton } from '@/components/layout/Page';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
 import { RootLayout } from '@/components/layout/RootLayout';
+import { RouteError } from '@/components/layout/RouteError';
 import { loadMayorPage, loadNewsPage, loadProfilePage, loadResetPasswordPage, loadTrafficPage, loadWeatherPage, loadWelcomePage } from '@/lib/nav';
 import HomePage from '@/pages/HomePage';
 import TodayPage from '@/pages/TodayPage';
@@ -28,49 +29,63 @@ const PickForm = () => null;
 const router = createBrowserRouter([
   {
     element: <RootLayout />,
+    // Only when the layout itself fails: the screen shows on the sky gradient that index.html paints.
+    errorElement: <RouteError place="screen" />,
     children: [
-      // One page for both forms, so switching between /login and /signup keeps it (and both forms) mounted.
       {
-        element: <HomePage />,
+        // Any page outside the app shell that fails to open keeps the live sky behind its error screen.
+        errorElement: <RouteError place="screen" />,
         children: [
-          { path: 'login', Component: PickForm },
-          { path: 'signup', Component: PickForm },
-        ],
-      },
-      // Open to everyone: the link in the email signs the user in, and an expired link has to say so.
-      {
-        path: 'reset-password',
-        element: (
-          <Suspense fallback={null}>
-            <ResetPasswordPage />
-          </Suspense>
-        ),
-      },
-      {
-        element: <ProtectedRoute />,
-        children: [
+          // One page for both forms, so switching between /login and /signup keeps it (and both forms) mounted.
           {
-            path: 'welcome',
+            element: <HomePage />,
+            children: [
+              { path: 'login', Component: PickForm },
+              { path: 'signup', Component: PickForm },
+            ],
+          },
+          // Open to everyone: the link in the email signs the user in, and an expired link has to say so.
+          {
+            path: 'reset-password',
             element: (
               <Suspense fallback={null}>
-                <WelcomePage />
+                <ResetPasswordPage />
               </Suspense>
             ),
           },
           {
-            element: <AppShell />,
+            element: <ProtectedRoute />,
             children: [
-              { index: true, element: <TodayPage />, handle: handle('greeting') },
-              { path: 'news', element: lazily(<NewsPage />), handle: handle('News') },
-              { path: 'mayor', element: lazily(<MayorPage />), handle: handle('Mayor') },
-              { path: 'weather', element: lazily(<WeatherPage />), handle: handle('Weather') },
-              { path: 'traffic', element: lazily(<TrafficPage />), handle: handle('Traffic') },
-              { path: 'profile', element: lazily(<ProfilePage />), handle: handle('Profile') },
+              {
+                path: 'welcome',
+                element: (
+                  <Suspense fallback={null}>
+                    <WelcomePage />
+                  </Suspense>
+                ),
+              },
+              {
+                element: <AppShell />,
+                children: [
+                  {
+                    // A tab that fails to open shows its error in the content area, so the header and tabs still work.
+                    errorElement: <RouteError place="shell" />,
+                    children: [
+                      { index: true, element: <TodayPage />, handle: handle('greeting') },
+                      { path: 'news', element: lazily(<NewsPage />), handle: handle('News') },
+                      { path: 'mayor', element: lazily(<MayorPage />), handle: handle('Mayor') },
+                      { path: 'weather', element: lazily(<WeatherPage />), handle: handle('Weather') },
+                      { path: 'traffic', element: lazily(<TrafficPage />), handle: handle('Traffic') },
+                      { path: 'profile', element: lazily(<ProfilePage />), handle: handle('Profile') },
+                    ],
+                  },
+                ],
+              },
             ],
           },
+          { path: '*', element: <Navigate to="/" replace /> },
         ],
       },
-      { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
 ]);
