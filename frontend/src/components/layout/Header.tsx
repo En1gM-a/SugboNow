@@ -6,13 +6,13 @@ import { RiseWords } from '@/components/RiseWords';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/context/AuthContext';
-import { useNow } from '@/hooks/useBrowser';
+import { useMinute, useNow } from '@/hooks/useBrowser';
 import { useBrief, useWeather } from '@/hooks/useFeeds';
 import { useManilaTime } from '@/hooks/useManilaTime';
 import { useProfile } from '@/hooks/useProfile';
 import { getDisplay, useDisplay } from '@/lib/display';
 import { useGateHeld } from '@/lib/entrance';
-import { greeting, shortDate } from '@/lib/time';
+import { clockTime, greeting, shortDate } from '@/lib/time';
 import { oneWord, weatherKind } from '@/lib/weatherKind';
 import { initials, updatedAgo } from '@/utils/format';
 import { Bell } from './Bell';
@@ -51,6 +51,19 @@ function LiveStamp() {
         <span className="live-ring" ref={ring} />
       </span>
       {updatedAgo(at, now)}
+    </span>
+  );
+}
+
+/** The date and the time in Manila, "Fri, Dec 4  2:37 PM". It turns over on the minute, and at midnight the date does too. */
+function HeaderClock() {
+  const now = new Date(useMinute());
+  return (
+    <span className="when">
+      <span>{shortDate(now)}</span>
+      <time className="clock" dateTime={now.toISOString()}>
+        {clockTime(now)}
+      </time>
     </span>
   );
 }
@@ -127,7 +140,7 @@ export function Header() {
           ) : (
             profile.isPending && <Skeleton className="loc-skel" />
           )}
-          <span>{shortDate()}</span>
+          <HeaderClock />
           <LiveStamp />
         </div>
       </div>

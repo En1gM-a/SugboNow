@@ -12,6 +12,26 @@ export function useNow(everyMs = 30_000): number {
   return now;
 }
 
+/**
+ * Re-renders at the start of every minute, so a clock turns over with the device's clock instead of up to a minute late.
+ * It also catches up the moment the page is shown again: after a phone or laptop sleeps, the timer can fire late.
+ */
+export function useMinute(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setTimeout(() => setNow(Date.now()), 60_000 - (now % 60_000) + 50);
+    return () => window.clearTimeout(id);
+  }, [now]);
+  useEffect(() => {
+    const catchUp = () => {
+      if (document.visibilityState === 'visible') setNow(Date.now());
+    };
+    document.addEventListener('visibilitychange', catchUp);
+    return () => document.removeEventListener('visibilitychange', catchUp);
+  }, []);
+  return now;
+}
+
 /** True while the media query matches; used where phones and desktop show different things, not just different sizes. */
 export function useMediaQuery(query: string): boolean {
   const subscribe = useCallback(
