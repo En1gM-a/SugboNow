@@ -3945,6 +3945,37 @@
 .map-fill.leaflet-container .leaflet-bar a.leaflet-disabled {
   color: var(--muted);
 }
+/* "Back to Cebu", under the zoom buttons when the map has wandered off Cebu. */
+.map-home-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--glass-solid);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: var(--glass-shadow);
+  cursor: pointer;
+  transition: transform 100ms var(--ease-out);
+}
+.map-home-btn:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .map-home-btn:hover {
+    background: var(--chip);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-still]) .map-home-btn {
+    animation: fade-in 200ms var(--ease-out);
+  }
+}
 .map-fill.leaflet-container .leaflet-tooltip {
   padding: 4px 8px;
   border: 0;
