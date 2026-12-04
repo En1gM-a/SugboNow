@@ -3724,6 +3724,49 @@
     gap: 12px;
     margin: -8px 0 -6px;
   }
+
+  /* A route that failed to open: in the shell's content column, or alone on the sky like onboarding. */
+  .route-error {
+    display: grid;
+    gap: 14px;
+    justify-self: center;
+    width: 100%;
+    max-width: 520px;
+  }
+  .page > .route-error:not(.welcome-card) {
+    margin-top: clamp(8px, 6vh, 64px);
+  }
+  .route-error-title {
+    font-size: 1.65rem;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .route-error-title:focus {
+    outline: none;
+  }
+  .route-error-details {
+    min-width: 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .route-error-details summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .route-error-details pre {
+    max-height: 12rem;
+    margin-top: 8px;
+    overflow: auto;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--chip);
+    font-size: 0.75rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
   .progress {
     height: 6px;
     overflow: hidden;
