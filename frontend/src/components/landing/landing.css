@@ -155,12 +155,10 @@ html:has(.lp) { scrollbar-color: rgba(238, 243, 250, 0.45) transparent; }
   letter-spacing: -0.01em;
 }
 .lp-mark {
-  width: 22px;
-  height: 22px;
+  width: 34px;
+  height: 34px;
   flex: none;
-  border-radius: 50%;
-  background: linear-gradient(180deg, #ffc233 0 52%, #2f7be0 52% 100%);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+  background: url("/logo-mark.png") center / contain no-repeat;
 }
 .lp-ic { display: block; flex: none; width: var(--icon); height: var(--icon); }
 /* Buttons */
@@ -773,23 +771,43 @@ html:has(.lp)::view-transition-new(root) { animation: none; mix-blend-mode: norm
 }
 .lp-map-credit:hover { color: #fff; text-decoration: underline; }
 .lp-xp[data-view="scene"] .lp-map-credit { opacity: 0; visibility: hidden; }
+/* The button is the hit area and never moves. The card inside it pops out and the glow behind it lights up,
+   so a cursor resting near an edge can't slip off the lifted card and back on, over and over. */
 .lp-hap {
   position: absolute;
   display: block;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  padding: 0;
+  border: 0;
   border-radius: 26px;
-  box-shadow: 0 34px 60px -26px rgba(3, 8, 20, 0.85);
+  background: none;
   color: #fff;
   text-align: left;
   cursor: pointer;
-  transition: transform 200ms var(--ease-out), opacity 300ms ease, border-color 150ms ease;
+  transition: transform 200ms var(--ease-out), opacity 300ms ease;
+}
+.lp-hap-card,
+.lp-hap-glow { position: absolute; inset: 0; display: block; border-radius: 26px; transition: transform 200ms var(--ease-out), opacity 200ms ease, border-color 150ms ease; }
+.lp-hap-card {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 34px 60px -26px rgba(3, 8, 20, 0.85);
+}
+/* Drawn once and faded in, so lighting up a card never repaints its shadow frame by frame. */
+.lp-hap-glow {
+  box-shadow: 0 0 0 2px var(--mango), 0 14px 44px 6px rgba(255, 194, 51, 0.5);
+  opacity: 0;
+  pointer-events: none;
 }
 @media (hover: hover) {
-  .lp-xp[data-view="home"] .lp-hap:hover,
-  .lp-xp[data-view="wall"] .lp-hap:hover { transform: translateY(-10px) scale(1.025); border-color: #fff; }
+  .lp-xp:is([data-view="home"], [data-view="wall"]) .lp-hap:hover :is(.lp-hap-card, .lp-hap-glow) { transform: translateY(-14px); }
+  .lp-xp:is([data-view="home"], [data-view="wall"]) .lp-hap:hover .lp-hap-card { border-color: var(--mango); }
+  .lp-xp:is([data-view="home"], [data-view="wall"]) .lp-hap:hover .lp-hap-glow { opacity: 1; }
 }
-.lp-hap.lp-peek { transform: translateY(-10px) scale(1.03); border-color: var(--mango); }
+.lp-xp:not([data-view="scene"]) .lp-hap.lp-peek :is(.lp-hap-card, .lp-hap-glow) { transform: translateY(-14px); }
+.lp-xp:not([data-view="scene"]) .lp-hap.lp-peek .lp-hap-card { border-color: var(--mango); }
+.lp-xp:not([data-view="scene"]) .lp-hap.lp-peek .lp-hap-glow { opacity: 1; }
+/* Still mode: the glow alone, nothing moves. */
+.lp[data-still] :is(.lp-hap-card, .lp-hap-glow) { transform: none !important; }
 .lp-hap:focus-visible { outline: 5px solid var(--mango); outline-offset: 5px; }
 .lp-hap.lp-dim { opacity: 0.22; }
 .lp-hap.lp-away { opacity: 0; visibility: hidden; }
@@ -811,7 +829,7 @@ html:has(.lp)::view-transition-new(root) { animation: none; mix-blend-mode: norm
 .lp-hap-chip { position: absolute; top: 14px; left: 14px; font-size: 18px; transition: opacity 180ms ease; }
 .lp-xp[data-view="scene"] .lp-hap.lp-on .lp-hap-label,
 .lp-xp[data-view="scene"] .lp-hap.lp-on .lp-hap-chip { opacity: 0; }
-.lp-xp[data-view="scene"] .lp-hap.lp-on { border-color: transparent; box-shadow: none; }
+.lp-xp[data-view="scene"] .lp-hap.lp-on .lp-hap-card { border-color: transparent; box-shadow: none; }
 .lp-a-sky { transition: opacity 500ms ease 150ms; }
 .lp-xp[data-view="scene"] .lp-hap.lp-on .lp-a-sky:not(.lp-keep) { opacity: 0; }
 /* Everything in a scene answers to --amt, the slider's value from 0 to 1 */
@@ -1193,12 +1211,13 @@ html:has(.lp)::view-transition-new(root) { animation: none; mix-blend-mode: norm
   .lp-pin.lp-peek .lp-pin-dot { transform: scale(3.2); }
   /* No room around the island on a phone, so at home one card at a time floats in the open water to its south-east. */
   .lp-xp[data-view="home"] .lp-pin-line { opacity: 0; }
-  .lp-xp[data-view="home"] .lp-hap,
-  .lp-xp[data-view="home"] .lp-hap:hover,
-  .lp-xp[data-view="home"] .lp-hap.lp-peek,
-  .lp-xp[data-view="home"] .lp-hap.lp-peek:hover {
+  .lp-xp[data-view="home"] .lp-hap {
     transform: translate(calc((var(--slot-x, 0) - var(--cx)) * 1px), calc((var(--slot-y, 0) - var(--cy)) * 1px)) scale(calc(var(--slot-w, 400) / var(--cw)));
   }
+  /* The one card shown here is always the peeked one, so it sits still and unlit instead of glowing all the time. */
+  .lp-xp[data-view="home"] .lp-hap:is(:hover, .lp-peek) :is(.lp-hap-card, .lp-hap-glow) { transform: none; }
+  .lp-xp[data-view="home"] .lp-hap:is(:hover, .lp-peek) .lp-hap-card { border-color: rgba(255, 255, 255, 0.4); }
+  .lp-xp[data-view="home"] .lp-hap:is(:hover, .lp-peek) .lp-hap-glow { opacity: 0; }
   .lp-xp[data-view="home"] .lp-hap { opacity: 0; visibility: hidden; transition: transform 200ms var(--ease-out), opacity 300ms ease, visibility 0s linear 300ms; }
   .lp-xp[data-view="home"] .lp-hap.lp-peek { opacity: 1; visibility: visible; transition: transform 200ms var(--ease-out), opacity 300ms ease, visibility 0s; }
 }

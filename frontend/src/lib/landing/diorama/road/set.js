@@ -283,13 +283,12 @@ export async function createSet(scene, mats, breathe) {
     }
     for (const x of [-7.6, 6.6, 16]) { cylinder(0.09, 0.4, C.red, x, STEP + 0.2, 3.55, root, 10); nub(root, 0.1, C.red, x, STEP + 0.42, 3.55); cylinder(0.05, 0.26, C.mango, x, STEP + 0.26, 3.55, root, 8).rotation.z = Math.PI / 2; }
 
-    // A billboard on a roof: the sun over the sea, the mark this page already wears.
+    // A billboard on a roof: the church pin with its signal, the mark this page already wears.
     const board = group(3.2, 3.88, -5.4);
     for (const x of [-0.9, 0.9]) box(0.07, 0.4, 0.07, '#6d737d', x, 0.1, -0.1, board);
     box(2.5, 1.0, 0.1, '#14233f', 0, 0.72, 0, board);
-    for (const [y, color] of [[0, C.white]]) cylinder(0.4, 0.03, color, 0, 0.72 + y, 0.06, board, 28).rotation.x = Math.PI / 2;
-    const half = (color, start) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.03, 20, 1, false, start, Math.PI), new THREE.MeshBasicMaterial({ color })); m.position.set(0, 0.72, 0.075); m.rotation.x = Math.PI / 2; board.add(m); };
-    half(C.mango, Math.PI / 2); half('#2f7be0', -Math.PI / 2);
+    // A white disc so the blue pin stands out from the navy board. Its face is at z 0.075; the mark sits just in front.
+    cylinder(0.46, 0.03, C.white, 0, 0.72, 0.06, board, 32).rotation.x = Math.PI / 2;
     box(2.6, 0.05, 0.14, C.mango, 0, 1.24, 0, board);
 
     // The cut front edge: paving, earth, the storm drain's channel with its inlets, a water main and a power line.
@@ -318,6 +317,16 @@ export async function createSet(scene, mats, breathe) {
     const stretch = new THREE.Mesh(shape, mats.baked);
     stretch.castShadow = stretch.receiveShadow = true;
     scene.add(stretch);
+  }
+
+  // The billboard's face, added after the bake because baking keeps only colours, not images. If the image doesn't
+  // load, the board stays blank and the street still opens.
+  const logo = await new THREE.TextureLoader().loadAsync('/logo-mark.png').catch(() => null);
+  if (logo) {
+    logo.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.64), new THREE.MeshStandardMaterial({ map: logo, transparent: true, roughness: 0.9 }));
+    sign.position.set(3.2, 3.88 + 0.72, -5.4 + 0.08);
+    scene.add(sign);
   }
 
   await breathe();
