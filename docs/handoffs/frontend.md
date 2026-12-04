@@ -587,7 +587,7 @@ Each page lists its Content (everything PR #27 had, which is correct) and then h
    2. The alert status line, a slim glass strip: "All clear near your places · Ingat sa dalan!" or "3 high alerts near you" (tapping it scrolls to the alerts section). Class advisories add a "Naay klase?" chip.
    3. The next trip, the primary element, a dark glass card: the title "Your next trip", a mango delay chip ("+20 min · rain"; it expands the reasons), "Leave by 6:55 AM" as number reels at the hero size, then "Classes · Home → School · arrive 7:30". Under it the trip chart (see below), then "Later today" rows for the other trips (name and leave time).
    4. Weather now, a glass card: the looping live icon (64px), the temperature, the condition, one line of advice from the hourly rain chance ("Rain likely from 9 PM. Bring an umbrella." when an hour in the next 12 reaches 70%; otherwise "No rain expected for the next 12 hours."), and rain bars for the next 6 hours.
-   5. Today's brief, a glass card: the first 3 lines, "Read the full brief" (expander), the "AI summary" label, and the note that it's written automatically.
+   5. Today's brief, a glass card: as many whole lines as the card has room for beside "Near your places" (at least 3, ending in "…" when cut), "Read the full brief" (expander) only when the text doesn't fit, the "AI summary" label, and the note that it's written automatically.
    6. Near your places, a glass card: 3 alerts as compact rows (live icon, title, distance, severity chip), then "See all on the traffic map".
    7. This week, a small glass card (see below).
    8. From your mayor, a glass card: the latest post as a preview (avatar, LGU, time, 2-line caption, counts), linking to /mayor.
