@@ -163,7 +163,7 @@ lead to it. Ordinary news is stored here too, with `type = 'news'`, so
 | `area_name` | City or area name, used by the `area` filter. |
 | `starts_at`, `ends_at` | Active window. News: publish time to publish time + 24–48 hours. Traffic: TomTom's times, extended while TomTom still reports the incident. |
 | `image_url` | Added by `0005`. News or post image, when there is one. |
-| `fingerprint` | Unique. `tomtom:<incident id>`, `weatherapi:rain:<area>:<date>`, `weatherapi:official:<hash>`, `facebook:<lgu>:<post id>`, and `news:<hash of the article URL>` for every news source, so one article is stored once whichever source sees it first. |
+| `fingerprint` | Unique. `tomtom:<incident id>`, `weatherapi:rain:<area>:<date>`, `weatherapi:official:<area>:<hash>`, `facebook:<lgu>:<post id>`, and `news:<hash of the article URL>` for every news source, so one article is stored once whichever source sees it first. |
 | `raw` | Small summary of the source data for debugging; never comments or personal data. |
 
 Traffic and weather alerts are refreshed on every run (upsert updates the row);
@@ -177,7 +177,7 @@ still in effect, such as a road closure until Friday, stays until it ends.
 
 ## public.weather_snapshots
 
-Added by `0005_core_api_support.sql`. One row per Metro Cebu area, replaced
+Added by `0005_core_api_support.sql`. One row per Cebu city and town (53), replaced
 hourly by the weather job (WeatherAPI.com); readable by signed-in users.
 
 | Column | Type | Notes |
