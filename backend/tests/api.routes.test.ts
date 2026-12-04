@@ -247,7 +247,7 @@ describe('/api/traffic-flow', () => {
 });
 
 describe('reference lists', () => {
-  it('lists Metro Cebu areas and LGU pages', async () => {
+  it('lists every Cebu city and town, Metro Cebu first, and LGU pages', async () => {
     const lguSources = {
       listActive: vi.fn(async () => [
         { id: 's1', slug: 'cebu_city', display_name: 'Cebu City', official_name: 'Nestor Archival', official_title: 'mayor', lgu_type: 'city', fb_page_url: 'https://www.facebook.com/EngrNestorArchival', is_active: true, last_fetched_at: null },
@@ -256,7 +256,9 @@ describe('reference lists', () => {
     const base = await start({ lguSources });
 
     const areas = await (await fetch(`${base}/api/areas`, { headers: authHeaders })).json();
-    expect(areas.areas).toHaveLength(9);
+    // Cebu province: 3 highly urbanized cities, 6 component cities, 44 municipalities.
+    expect(areas.areas).toHaveLength(53);
+    expect(new Set(areas.areas.map((a: { slug: string }) => a.slug)).size).toBe(53);
     expect(areas.areas[0]).toEqual({ slug: 'cebu_city', name: 'Cebu City', lat: 10.3157, lng: 123.8854 });
 
     expect(await (await fetch(`${base}/api/lgu-sources`, { headers: authHeaders })).json()).toEqual({

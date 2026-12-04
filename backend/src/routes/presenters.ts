@@ -13,7 +13,7 @@ import type {
   ProfileRow,
   RegionalForecastRow,
   ScheduleRow,
-  TrafficFlowRow,
+  TrafficFlow,
   WeatherSnapshotRow,
 } from "../types";
 import { roundKm } from "../utils/geo";
@@ -49,7 +49,7 @@ export function presentRoute(row: RouteOnTheWay | null, now: Date) {
 }
 
 // No current flow: empty lists, so the map shows no traffic rather than old traffic.
-export function presentTrafficFlow(row: TrafficFlowRow | null) {
+export function presentTrafficFlow(row: TrafficFlow | null) {
   return {
     updatedAt: row?.fetched_at ?? null,
     free: row?.lines.free ?? [],

@@ -122,11 +122,15 @@ describe('rainAlert', () => {
 });
 
 describe('officialWeatherAlerts', () => {
-  it('passes official warnings through once, whichever area reports them', () => {
+  it('passes an official warning through once per area that reports it, pinned to that area', () => {
     const warnings = { alert: [{ headline: 'Heavy rainfall warning', severity: 'Severe', effective: '2026-10-22T03:00:00Z', expires: '2026-10-22T15:00:00Z', desc: 'Orange warning' }] };
     const [fromCebu] = officialWeatherAlerts(cebuCity, forecast({}, warnings), now);
     const [fromMandaue] = officialWeatherAlerts(mandaue, forecast({}, warnings), now);
     expect(fromCebu).toMatchObject({ type: 'weather', severity: 'high', title: 'Heavy rainfall warning', endsAt: '2026-10-22T15:00:00Z' });
-    expect(fromCebu.fingerprint).toBe(fromMandaue.fingerprint);
+    expect(fromCebu).toMatchObject({ lat: cebuCity.lat, lng: cebuCity.lng });
+    expect(fromMandaue).toMatchObject({ lat: mandaue.lat, lng: mandaue.lng });
+    expect(fromCebu.fingerprint).not.toBe(fromMandaue.fingerprint);
+    // The same area reporting it again updates the same alert.
+    expect(officialWeatherAlerts(cebuCity, forecast({}, warnings), now)[0].fingerprint).toBe(fromCebu.fingerprint);
   });
 });
