@@ -209,7 +209,6 @@ export function AlertsMap({
 }: AlertsMapProps) {
   const routeLevels = useMemo(() => (routeTraffic && routeTraffic.length > 0 ? stretchesByLevel(routeTraffic) : null), [routeTraffic]);
   const flowLevels = useMemo(() => (flow?.updatedAt ? { heavy: flow.heavy, medium: flow.medium, free: flow.free } : null), [flow]);
-  const { mode } = useDisplay();
   const options = useMapOptions();
   const located = useMemo(() => alerts.filter((a) => a.lat !== null && a.lng !== null), [alerts]);
   const selected = located.find((a) => a.id === selectedId);
@@ -221,10 +220,10 @@ export function AlertsMap({
   );
   // Its tolerance widens each alert dot's tap area to about 44px without drawing it bigger.
   const renderer = useMemo(() => L.canvas({ tolerance: 12 }), []);
-  // The tiles flip in dark mode, so the route takes a color that reads on each, over an outline that sets it off the roads.
-  // With traffic colors on, the stretches TomTom has no speed for go neutral gray: dark mode's mango would read as "Slow".
-  const routeColor = routeLevels ? (mode === 'dark' ? '#9AA6B8' : '#6B7686') : mode === 'dark' ? '#FFC233' : '#1E5AA8';
-  const routeEdge = mode === 'dark' ? '#0E1726' : '#FFFFFF';
+  // The map stays light in both modes (only dimmed in dark mode), so the route is one blue over a white outline that sets
+  // it off the road under it. With traffic colors on, the stretches TomTom has no speed for go neutral gray.
+  const routeColor = routeLevels ? '#6B7686' : '#1E5AA8';
+  const routeEdge = '#FFFFFF';
 
   return (
     <div className="map-fill" role="region" aria-label={label}>
@@ -238,7 +237,7 @@ export function AlertsMap({
         {flowLevels && <TrafficLines lines={flowLevels} weight={3} opacity={0.8} />}
         {road && (
           <>
-            <Polyline positions={road} interactive={false} pathOptions={{ color: routeEdge, weight: 9, opacity: 0.6, lineCap: 'round', lineJoin: 'round' }} />
+            <Polyline positions={road} interactive={false} pathOptions={{ color: routeEdge, weight: 9, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }} />
             <Polyline positions={road} pathOptions={{ color: routeColor, weight: 5, opacity: 0.95, lineCap: 'round', lineJoin: 'round' }}>
               {routeLabel && (
                 <Tooltip permanent direction="center" className="route-tip">
