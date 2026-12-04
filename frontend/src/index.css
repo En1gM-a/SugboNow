@@ -4045,11 +4045,64 @@
   .rail-out {
     border: 1px solid rgba(255, 255, 255, 0.14);
   }
+  /* The button's name, beside it on hover and keyboard focus. Dark like the rail in both modes; solid, because a
+     backdrop blur inside the rail's own blur doesn't render. It slides out from the rail as it fades in. */
+  .rail-tip {
+    position: absolute;
+    left: calc(100% + 14px);
+    top: 50%;
+    translate: -4px -50%;
+    padding: 6px 10px;
+    border: 1px solid var(--night-line);
+    border-radius: 10px;
+    background: #0d1526;
+    color: #eef3fa;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(3, 6, 14, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 100ms ease,
+      translate 100ms var(--ease-in);
+  }
+  .rail-btn:focus-visible .rail-tip {
+    opacity: 1;
+    translate: 0 -50%;
+    transition:
+      opacity 150ms var(--ease-out),
+      translate 150ms var(--ease-out);
+  }
+  :root[data-still] .rail-tip {
+    translate: 0 -50%;
+    transition: opacity 100ms ease;
+  }
 }
 
 @media (min-width: 1024px) and (hover: hover) {
   .rail-btn:hover:not([aria-current="page"]) {
     color: #fff;
+  }
+  .rail-btn:hover .rail-tip {
+    opacity: 1;
+    translate: 0 -50%;
+    transition:
+      opacity 150ms var(--ease-out),
+      translate 150ms var(--ease-out);
+  }
+  :root[data-still] .rail-btn:hover .rail-tip {
+    transition: opacity 100ms ease;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .rail-tip,
+  .rail-btn:hover .rail-tip,
+  .rail-btn:focus-visible .rail-tip {
+    translate: 0 -50%;
+    transition: opacity 100ms ease;
   }
 }
 
