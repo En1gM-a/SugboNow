@@ -356,7 +356,7 @@ Full request and response shapes live in [`docs/api-contract.md`](docs/api-contr
 | Method | Route | Purpose |
 | --- | --- | --- |
 | GET | `/api/health` | Liveness check |
-| GET / PATCH | `/api/profile` | The signed-in user's profile (name, home city, followed mayor, commute) |
+| GET / PATCH | `/api/profile` | The signed-in user's profile (name, city to follow, followed mayor, commute) |
 | GET | `/api/areas`, `/api/lgu-sources` | Picker lists: Metro Cebu areas, mayors/governor to follow |
 | GET / POST / PUT / DELETE | `/api/locations` | Saved places (home, school, work, other) |
 | GET / POST / PUT / DELETE | `/api/schedule` | Recurring schedule entries |
