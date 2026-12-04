@@ -34,6 +34,8 @@ The code references were checked on 2026-11-06 against `main`, after #49 landed.
 
 ## 3. Side panel labels
 
+**Done:** each button on the desktop rail, Sign out included, shows its name in a dark label beside it on hover and on keyboard focus (`.rail-tip` in `frontend/src/index.css`, used in `frontend/src/components/layout/AppShell.tsx`). It replaces the browser `title`. It slides out in 150 ms, and only fades in still mode. Esc hides the labels, and the pointer can move onto a shown one (WCAG 1.4.13).
+
 **Asked for:** hovering an icon in the side panel shows a label saying what it is, styled to match the theme.
 
 **Today:** the rail's buttons only have a browser `title` (`frontend/src/components/layout/AppShell.tsx`). It shows late and can't follow the theme.
@@ -43,6 +45,8 @@ The code references were checked on 2026-11-06 against `main`, after #49 landed.
 - Only the desktop rail needs it. The phone tab bar already shows labels.
 
 ## 4. Current time
+
+**Done:** the header shows the time in Manila beside the date ("Fri, Dec 4 9:14 AM"), written like the leave times. `HeaderClock` in `frontend/src/components/layout/Header.tsx` turns it over at the start of each minute (`useMinute` in `frontend/src/hooks/useBrowser.ts`), and the date changes with it at midnight. It also catches up as soon as the page is shown again, because a timer can fire late after a phone or laptop sleeps.
 
 **Asked for:** show what time it is now.
 
@@ -64,6 +68,8 @@ The code references were checked on 2026-11-06 against `main`, after #49 landed.
 - **The API:** it accepts a place anywhere in the world (`backend/src/schemas/location.schema.ts`). If places must be in Cebu, the API should reject points outside the box too, because a check in the browser can be skipped. Add the rule to `docs/api-contract.md` first.
 
 ## 6. A city to follow, not a home city
+
+**Done (wording only):** sign-up and Profile now ask for a "City to follow", next to "Mayor to follow", and say it doesn't have to be where you live. Sign-up step 2 is now "Your city and mayor" ("Asa ka?"), and the landing page's town section says the same. The address field is now "Home address", and on `/welcome` Home's pin starts at that address when the list of Cebu places knows it, not at the city followed (`PlaceForm`). The list is still the 9 towns, and the saved value, the API and the database don't change. **Still open:** more towns, and following more than one city. The notes below are kept for that.
 
 **Asked for:** sign-up and Profile ask for a "Home city" from a short list. Ask which city to follow instead, or similar wording, so people don't have to live in one of the listed towns.
 
@@ -125,6 +131,8 @@ The code references were checked on 2026-11-06 against `main`, after #49 landed.
 - **Landing page:** its sample map also says "Approximate route · Home → School" (`frontend/src/components/landing/AppTabs.tsx`). It needs new wording once this ships.
 
 ## 8. A clear map in dark mode
+
+**Done (the map stays light):** in dark mode the tiles are no longer flipped, only dimmed (`filter: brightness(0.85)` in `frontend/src/index.css`). This covers all three maps. The route is the same blue in both modes (gray under traffic colors), over a firmer white outline (`AlertsMap` in `frontend/src/components/map/maps.tsx`). A real dark map (for example CARTO's "Dark Matter") is still an option later. Its free-use terms need checking first.
 
 **Asked for:** in dark mode, the route on the map is hard to see. Either keep the map light, or make the dark map clearer.
 

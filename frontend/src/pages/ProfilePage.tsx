@@ -82,15 +82,15 @@ function DetailsForm({ profile }: { profile: Profile }) {
         <Field id="p-first" name="firstName" label="First name" autoComplete="given-name" maxLength={40} hint="Used in your greeting." value={form.firstName} onChange={set('firstName')} error={err('firstName')} />
         <Field id="p-display" name="displayName" label="Display name" autoComplete="nickname" maxLength={60} value={form.displayName} onChange={set('displayName')} error={err('displayName')} />
       </div>
-      <SelectField id="p-city" name="city" label="Home city" hint="Picks your weather and your sky." value={form.city} onChange={set('city')} error={err('city')}>
-        <option value="">Choose your city or town</option>
+      <SelectField id="p-city" name="city" label="City to follow" hint="Picks your weather and your sky, wherever you live." value={form.city} onChange={set('city')} error={err('city')}>
+        <option value="">Choose a city or town</option>
         {(areas.data ?? HOME_CITIES).map((area) => (
           <option key={area.slug} value={area.slug}>
             {area.name}
           </option>
         ))}
       </SelectField>
-      <Field id="p-address" name="addressText" label="Address" autoComplete="street-address" maxLength={200} hint="A barangay or street is enough." value={form.addressText} onChange={set('addressText')} error={err('addressText')} />
+      <Field id="p-address" name="addressText" label="Home address" autoComplete="street-address" maxLength={200} hint="A barangay or street is enough." value={form.addressText} onChange={set('addressText')} error={err('addressText')} />
       <SelectField id="p-mayor" name="subscribedMayor" label="Mayor to follow" hint={CLASS_SUSPENSION_NOTE} value={form.subscribedMayor} onChange={set('subscribedMayor')} error={err('subscribedMayor')}>
         <option value="">Choose a mayor</option>
         {sources.data

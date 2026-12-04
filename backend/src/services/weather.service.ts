@@ -1,5 +1,5 @@
-// Weather for the API: the latest snapshot per Metro Cebu area, saved hourly
-// by the weather job.
+// Weather for the API: the latest snapshot for each Cebu city and town, saved
+// hourly by the weather job.
 
 import { getArea } from "../config/areas";
 import type { RegionalForecastRow, WeatherSnapshotRow } from "../types";

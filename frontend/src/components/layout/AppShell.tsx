@@ -1,6 +1,6 @@
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useOutlet } from 'react-router-dom';
 import { SignOutDialog } from '@/components/auth/SignOutDialog';
 import { Icon } from '@/components/icons/Icon';
@@ -26,24 +26,42 @@ const preload = (to: string) => ({
   onTouchStart: () => preloadRoute(to),
 });
 
-/** Desktop (≥ 1024px): a floating dark glass rail with the logo mark, the five tabs, a divider and Sign out. */
+/**
+ * Desktop (≥ 1024px): a floating dark glass rail with the logo mark, the five tabs, a divider and Sign out. Each button
+ * shows its name in a dark label beside it on hover and on keyboard focus; screen readers get the name from aria-label.
+ * Esc hides the labels without moving the pointer or focus (WCAG 1.4.13), until the pointer leaves the rail or focus moves.
+ */
 function NavRail({ onSignOut }: { onSignOut: () => void }) {
   const { pathname } = useLocation();
   const { box, pill } = useStretchyPill('y', activeTab(pathname), 999);
+  const [hushed, setHushed] = useState(false);
+  useEffect(() => {
+    const hush = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setHushed(true);
+    };
+    document.addEventListener('keydown', hush);
+    return () => document.removeEventListener('keydown', hush);
+  }, []);
   return (
-    <nav className="rail night" aria-label="Main">
+    <nav className="rail night" aria-label="Main" data-hushed={hushed || undefined} onPointerLeave={() => setHushed(false)} onFocus={() => setHushed(false)}>
       <span className="mark rail-mark" aria-hidden="true" />
       <div className="rail-tabs" ref={box}>
         <span className="rail-pill" ref={pill} aria-hidden="true" />
         {TABS.map((tab) => (
-          <NavLink key={tab.to} to={tab.to} end={tab.to === '/'} className="rail-btn" data-tab aria-label={tab.label} title={tab.label} {...preload(tab.to)}>
+          <NavLink key={tab.to} to={tab.to} end={tab.to === '/'} className="rail-btn" data-tab aria-label={tab.label} {...preload(tab.to)}>
             <Icon name={tab.icon} />
+            <span className="rail-tip" aria-hidden="true">
+              {tab.label}
+            </span>
           </NavLink>
         ))}
       </div>
       <span className="rail-sep" aria-hidden="true" />
-      <button type="button" className="rail-btn rail-out" aria-label="Sign out" title="Sign out" onClick={onSignOut}>
+      <button type="button" className="rail-btn rail-out" aria-label="Sign out" onClick={onSignOut}>
         <Icon name="sign-out" />
+        <span className="rail-tip" aria-hidden="true">
+          Sign out
+        </span>
       </button>
     </nav>
   );

@@ -9,7 +9,7 @@ import { createIngestTrafficJob } from '../src/jobs/ingestTraffic.js';
 import { createIngestWeatherJob } from '../src/jobs/ingestWeather.js';
 import { runJob } from '../src/jobs/scheduler.js';
 import type { WeatherApiForecast } from '../src/integrations/weatherapi.js';
-import type { NewAlert, NewsArticle, TrafficFlowLines } from '../src/types/index.js';
+import type { FlowArea, NewAlert, NewsArticle, TrafficFlowLines } from '../src/types/index.js';
 import { dbError } from '../src/utils/db.js';
 
 const now = new Date('2026-10-22T04:00:00Z');
@@ -57,20 +57,18 @@ describe('keyed jobs', () => {
     expect((await createIngestWeatherJob({ alerts, weather: { save: vi.fn() }, logger: logger() }).run(now)).status).toBe('skipped');
   });
 
-  it('refreshes traffic alerts on every run', async () => {
+  it('refreshes traffic alerts on every run, for this quarter hour’s box', async () => {
     const alerts = alertsRepo();
-    const job = createIngestTrafficJob({
-      apiKey: 'key',
-      alerts,
-      fetchIncidents: async () => [
-        {
-          type: 'Feature',
-          geometry: { type: 'Point', coordinates: [123.89, 10.31] },
-          properties: { id: 'T1', iconCategory: 8, magnitudeOfDelay: 4, from: 'Osmeña Blvd' },
-        },
-      ],
-    });
-    expect(await job.run(now)).toEqual({ status: 'ok', detail: '1 incidents, 1 alerts', saved: 1 });
+    const fetchIncidents = vi.fn(async () => [
+      {
+        type: 'Feature' as const,
+        geometry: { type: 'Point' as const, coordinates: [123.89, 10.31] },
+        properties: { id: 'T1', iconCategory: 8, magnitudeOfDelay: 4, from: 'Osmeña Blvd' },
+      },
+    ]);
+    const job = createIngestTrafficJob({ apiKey: 'key', alerts, fetchIncidents });
+    expect(await job.run(now)).toEqual({ status: 'ok', detail: '1 incidents in central Cebu, 1 alerts', saved: 1 });
+    expect(fetchIncidents).toHaveBeenCalledWith('key', '123.30,9.95,124.10,10.60');
     expect(alerts.upsert).toHaveBeenCalledWith([expect.objectContaining({ fingerprint: 'tomtom:T1', type: 'closure' })], { updateExisting: true });
   });
 });
@@ -92,20 +90,48 @@ describe('traffic flow in the traffic job', () => {
     ],
   };
   const noIncidents = async () => [];
-
-  it('saves the flow after the alerts', async () => {
-    const flow = { fetchedAt: vi.fn(async () => null), save: vi.fn(async () => undefined) };
-    const job = createIngestTrafficJob({ apiKey: 'key', alerts: alertsRepo(), flow, fetchIncidents: noIncidents, fetchFlow: async () => lines });
-    expect(await job.run(now)).toEqual({ status: 'ok', detail: '0 incidents, 0 alerts; traffic flow on 2 road lines', saved: 0 });
-    expect(flow.save).toHaveBeenCalledWith(lines, now);
+  const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  // A saved flow per area, by how many minutes ago it was fetched (null: never).
+  const savedFlow = (metro: number | null, rest: number | null) => ({
+    fetchedAt: vi.fn(async (area: FlowArea) => {
+      const minutes = area === 'metro_cebu' ? metro : rest;
+      return minutes === null ? null : minutesAgo(minutes);
+    }),
+    save: vi.fn(async () => undefined),
   });
 
-  it('keeps flow saved minutes ago, so a second run spends no tiles', async () => {
+  it('saves the flow of both areas after the alerts', async () => {
+    const flow = savedFlow(null, null);
     const fetchFlow = vi.fn(async () => lines);
-    const savedAt = new Date(now.getTime() - 5 * 60_000).toISOString();
-    const flow = { fetchedAt: vi.fn(async () => savedAt), save: vi.fn() };
     const job = createIngestTrafficJob({ apiKey: 'key', alerts: alertsRepo(), flow, fetchIncidents: noIncidents, fetchFlow });
-    expect((await job.run(now)).detail).toBe('0 incidents, 0 alerts; traffic flow is still fresh');
+    expect(await job.run(now)).toEqual({
+      status: 'ok',
+      detail: '0 incidents in central Cebu, 0 alerts; traffic flow on 2 road lines in Metro Cebu and 2 road lines in the rest of Cebu',
+      saved: 0,
+    });
+    expect(fetchFlow.mock.calls).toEqual([
+      ['key', 'metro_cebu'],
+      ['key', 'rest_of_cebu'],
+    ]);
+    expect(flow.save).toHaveBeenCalledWith('metro_cebu', lines, now);
+    expect(flow.save).toHaveBeenCalledWith('rest_of_cebu', lines, now);
+  });
+
+  it('fetches the rest of Cebu only once its flow is an hour old', async () => {
+    const fetchFlow = vi.fn(async () => lines);
+    const run = (rest: number) => createIngestTrafficJob({ apiKey: 'key', alerts: alertsRepo(), flow: savedFlow(15, rest), fetchIncidents: noIncidents, fetchFlow }).run(now);
+    expect((await run(45)).detail).toBe('0 incidents in central Cebu, 0 alerts; traffic flow on 2 road lines in Metro Cebu');
+    expect(fetchFlow.mock.calls).toEqual([['key', 'metro_cebu']]);
+    await run(58);
+    expect(fetchFlow).toHaveBeenLastCalledWith('key', 'rest_of_cebu');
+  });
+
+  it('does nothing when another run fetched the traffic minutes ago, so it spends no incident requests or tiles', async () => {
+    const fetchIncidents = vi.fn(noIncidents);
+    const fetchFlow = vi.fn(async () => lines);
+    const job = createIngestTrafficJob({ apiKey: 'key', alerts: alertsRepo(), flow: savedFlow(5, 5), fetchIncidents, fetchFlow });
+    expect(await job.run(now)).toEqual({ status: 'skipped', detail: 'Another run fetched the traffic minutes ago' });
+    expect(fetchIncidents).not.toHaveBeenCalled();
     expect(fetchFlow).not.toHaveBeenCalled();
   });
 
@@ -114,7 +140,7 @@ describe('traffic flow in the traffic job', () => {
     const job = createIngestTrafficJob({
       apiKey: 'key',
       alerts,
-      flow: { fetchedAt: vi.fn(async () => null), save: vi.fn() },
+      flow: savedFlow(null, null),
       fetchIncidents: async () => [
         { type: 'Feature', geometry: { type: 'Point', coordinates: [123.89, 10.31] }, properties: { id: 'T1', iconCategory: 8, magnitudeOfDelay: 4 } },
       ],
@@ -122,8 +148,31 @@ describe('traffic flow in the traffic job', () => {
         throw new Error('TomTom responded with HTTP 403');
       },
     });
-    expect(await job.run(now)).toEqual({ status: 'failed', detail: '1 incidents, 1 alerts; traffic flow failed: TomTom responded with HTTP 403', saved: 1 });
+    expect(await job.run(now)).toEqual({
+      status: 'failed',
+      detail: '1 incidents in central Cebu, 1 alerts; traffic flow failed: TomTom responded with HTTP 403',
+      saved: 1,
+    });
     expect(alerts.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('still saves the flow when the incidents fail, say when the month’s requests run out', async () => {
+    const flow = savedFlow(null, 20);
+    const job = createIngestTrafficJob({
+      apiKey: 'key',
+      alerts: alertsRepo(),
+      flow,
+      fetchIncidents: async () => {
+        throw new Error('TomTom responded with HTTP 403');
+      },
+      fetchFlow: async () => lines,
+    });
+    expect(await job.run(now)).toEqual({
+      status: 'failed',
+      detail: 'incidents in central Cebu failed: TomTom responded with HTTP 403; traffic flow on 2 road lines in Metro Cebu',
+      saved: 0,
+    });
+    expect(flow.save).toHaveBeenCalledWith('metro_cebu', lines, now);
   });
 });
 
