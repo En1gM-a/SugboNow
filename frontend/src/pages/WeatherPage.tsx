@@ -24,6 +24,7 @@ import { useMediaQuery, useNow } from '@/hooks/useBrowser';
 import { useAlerts, usePagasa, useWeatherAll } from '@/hooks/useFeeds';
 import { useProfile } from '@/hooks/useProfile';
 import { useDisplay } from '@/lib/display';
+import { HOME_CITIES } from '@/lib/signupOptions';
 import { USE_MOCKS } from '@/lib/supabaseClient';
 import { rainAdvice, weatherKind } from '@/lib/weatherKind';
 import type { ForecastPeriod, Weather, WeatherHour } from '@/types/api';
@@ -223,40 +224,55 @@ function HourTable({ hours }: { hours: WeatherHour[] }) {
   );
 }
 
+// Metro Cebu's nine areas, the ones the home-city list offers (docs/api-contract.md, GET /api/areas).
+const METRO = new Set(HOME_CITIES.map((c) => c.slug));
+
+/** Metro Cebu's areas, plus the chosen one when it's outside; the other towns wait behind a button. */
 function RainTable({ areas, hour, selected, onPick }: { areas: Weather[]; hour: number; selected: string; onPick: (slug: string) => void }) {
+  const [all, setAll] = useState(false);
+  const metro = areas.filter((w) => METRO.has(w.area.slug) || w.area.slug === selected);
+  const rows = all ? areas : metro;
+  const more = areas.length - metro.length;
   return (
-    <table className="data-table rain-table">
-      <caption className="sr-only">Temperature and rain chance for each area</caption>
-      <thead>
-        <tr>
-          <th scope="col">Area</th>
-          <th scope="col">Temp</th>
-          <th scope="col">Rain</th>
-        </tr>
-      </thead>
-      <tbody>
-        {areas.map((w) => {
-          const h = w.hourly[hour] ?? w.hourly[0];
-          const chance = h?.chanceOfRain ?? w.current.chanceOfRain;
-          const step = rainStep(chance);
-          return (
-            <tr key={w.area.slug} className={cx(w.area.slug === selected && 'is-on')}>
-              <th scope="row">
-                <button type="button" className="table-pick" aria-pressed={w.area.slug === selected} onClick={() => onPick(w.area.slug)}>
-                  {w.area.name}
-                </button>
-              </th>
-              <td className="tabular-nums">{Math.round(h?.tempC ?? w.current.tempC)}°</td>
-              <td className="tabular-nums">
-                <span className="rain-chip" style={{ background: step.background, color: step.color }}>
-                  {chance}%
-                </span>
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <>
+      <table id="rain-table" className="data-table rain-table">
+        <caption className="sr-only">Temperature and rain chance for {all ? 'every area' : 'each Metro Cebu area'}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Area</th>
+            <th scope="col">Temp</th>
+            <th scope="col">Rain</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((w) => {
+            const h = w.hourly[hour] ?? w.hourly[0];
+            const chance = h?.chanceOfRain ?? w.current.chanceOfRain;
+            const step = rainStep(chance);
+            return (
+              <tr key={w.area.slug} className={cx(w.area.slug === selected && 'is-on')}>
+                <th scope="row">
+                  <button type="button" className="table-pick" aria-pressed={w.area.slug === selected} onClick={() => onPick(w.area.slug)}>
+                    {w.area.name}
+                  </button>
+                </th>
+                <td className="tabular-nums">{Math.round(h?.tempC ?? w.current.tempC)}°</td>
+                <td className="tabular-nums">
+                  <span className="rain-chip" style={{ background: step.background, color: step.color }}>
+                    {chance}%
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {more > 0 && (
+        <button type="button" className="btn btn-quiet" aria-expanded={all} aria-controls="rain-table" onClick={() => setAll(!all)}>
+          {all ? 'Show Metro Cebu only' : `Show all municipalities (${more} more)`}
+        </button>
+      )}
+    </>
   );
 }
 
