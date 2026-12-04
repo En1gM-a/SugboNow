@@ -2,6 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { Icon } from '@/components/icons/Icon';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Tag } from '@/components/ui/Tag';
+import { arrive } from '@/lib/arrive';
 import { getDisplay } from '@/lib/display';
 import type { BriefTodayResponse } from '@/types/api';
 import { cx, vars } from '@/utils/cx';
@@ -31,8 +32,12 @@ export function AlertStatusLine({ i, brief }: { i: number; brief: UseQueryResult
   const { alerts } = brief.data;
   const high = alerts.filter((a) => a.severity === 'high').length;
   const classAdvisory = alerts.some((a) => a.type === 'advisory');
-  const jump = () =>
-    document.getElementById('near-places')?.scrollIntoView({ behavior: getDisplay().still ? 'auto' : 'smooth', block: 'start' });
+  // It scrolls down to Near your places, which then glows so the eye lands on it (handoff <motion>, Arrival).
+  const jump = () => {
+    const card = document.getElementById('near-places');
+    card?.scrollIntoView({ behavior: getDisplay().still ? 'auto' : 'smooth', block: 'start' });
+    arrive(card);
+  };
 
   return (
     <button type="button" className={cx(className, high > 0 && 'has-high')} style={vars({ '--i': i })} onClick={jump}>

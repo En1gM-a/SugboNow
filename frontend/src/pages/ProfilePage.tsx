@@ -16,10 +16,12 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Switch } from '@/components/ui/Switch';
 import { useDoneFlash, useMediaQuery } from '@/hooks/useBrowser';
+import { useLinkVisit } from '@/hooks/useLinkVisit';
 import { useDeleteLocation, useDeleteTrip, useLocations, useSaveLocation, useSaveTrip, useSchedule } from '@/hooks/usePlaces';
 import { useAreas, useLguSources, useProfile, useUpdateProfile } from '@/hooks/useProfile';
 import { useSignOut } from '@/hooks/useSignOut';
 import { fieldError } from '@/lib/apiClient';
+import { arrive } from '@/lib/arrive';
 import { setLite, setStill, useDisplay } from '@/lib/display';
 import { KIND_META } from '@/lib/places';
 import { CLASS_SUSPENSION_NOTE, HOME_CITIES, MAYORS } from '@/lib/signupOptions';
@@ -385,7 +387,9 @@ const CONTENT: Record<SectionId, () => ReactNode> = {
 };
 
 /** The selected section. Its title takes focus when the user moves to it, but not on a fresh page load. */
-function SectionPanel({ id, moved, i }: { id: SectionId; moved: boolean; i: number }) {
+/** `glow` is the visit key when a link elsewhere opened this section, so the panel glows once (handoff <motion>, Arrival). */
+function SectionPanel({ id, moved, i, glow }: { id: SectionId; moved: boolean; i: number; glow: string | null }) {
+  const panel = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const section = SECTIONS.find((s) => s.id === id);
 
@@ -393,8 +397,12 @@ function SectionPanel({ id, moved, i }: { id: SectionId; moved: boolean; i: numb
     if (moved) heading.current?.focus({ preventScroll: true });
   }, [id, moved]);
 
+  useEffect(() => {
+    if (glow) arrive(panel.current);
+  }, [glow]);
+
   return (
-    <section className="card glass e-card span-8 profile-panel" style={vars({ '--i': i })} aria-labelledby="section-h">
+    <section ref={panel} className="card glass e-card span-8 profile-panel" style={vars({ '--i': i })} aria-labelledby="section-h">
       <h2 id="section-h" ref={heading} tabIndex={-1} className="section-title">
         {section?.label}
       </h2>
@@ -432,6 +440,8 @@ export default function ProfilePage() {
   const [params] = useSearchParams();
   const raw = params.get('section');
   const chosen = SECTIONS.find((s) => s.id === raw)?.id ?? null;
+  const visit = useLinkVisit();
+  const glow = chosen ? visit : null;
   const active = chosen ?? (wide ? 'details' : null);
   // Moving between sections moves focus; opening the page doesn't.
   const firstActive = useRef(active);
@@ -446,7 +456,7 @@ export default function ProfilePage() {
             <SectionList active={active} wide />
             <RightNow i={2} />
           </div>
-          {active && <SectionPanel id={active} moved={moved.current} i={1} />}
+          {active && <SectionPanel id={active} moved={moved.current} i={1} glow={glow} />}
         </div>
       </Page>
     );
@@ -459,7 +469,7 @@ export default function ProfilePage() {
             <Icon name="caret-left" />
             Profile
           </Link>
-          <SectionPanel id={active} moved={moved.current} i={0} />
+          <SectionPanel id={active} moved={moved.current} i={0} glow={glow} />
         </div>
       ) : (
         <>

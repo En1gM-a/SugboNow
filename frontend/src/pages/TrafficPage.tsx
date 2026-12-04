@@ -23,10 +23,12 @@ import { Switch } from '@/components/ui/Switch';
 import { Tag } from '@/components/ui/Tag';
 import { useMediaQuery } from '@/hooks/useBrowser';
 import { useHeldList } from '@/hooks/useFeedList';
+import { useLinkVisit } from '@/hooks/useLinkVisit';
 import { useAlert, useAlerts, useBrief, useTrafficFlow } from '@/hooks/useFeeds';
 import { useLocations, useRoutes, useSchedule } from '@/hooks/usePlaces';
 import { useProfile, useUpdateProfile } from '@/hooks/useProfile';
 import { ApiError } from '@/lib/apiClient';
+import { arrive } from '@/lib/arrive';
 import { getDisplay } from '@/lib/display';
 import type { Alert, AlertType, LeaveTime, RoutesResponse, Severity } from '@/types/api';
 import { cx, vars } from '@/utils/cx';
@@ -152,11 +154,13 @@ function useAlertSelection() {
   // Leaving one row (or dot) fires before entering the next, so clearing only our own id never wipes the new preview.
   const previewRow = useCallback((id: string) => (on: boolean) => setPreviewed((current) => (on ? id : current === id ? null : current)), []);
   const previewDot = useCallback((id: string | null) => setPreviewed(id), []);
+  const rowOf = useCallback((id: string) => rows.current.get(id), []);
   return {
     selected,
     select: setSelected,
     toggle,
     rowRef,
+    rowOf,
     previewed: canHover ? previewed : null,
     previewRow: canHover ? previewRow : undefined,
     previewDot: canHover ? previewDot : undefined,
@@ -260,6 +264,20 @@ function CommuteView({ wide }: { wide: boolean }) {
   const tripId = params.get('trip');
   const trip = schedule.data?.find((s) => s.id === tripId);
   const firstTrip = schedule.data?.[0];
+
+  // A link to one trip (Today's "See on map") makes the commute card glow once it's drawn (handoff <motion>, Arrival).
+  const visit = useLinkVisit();
+  const glowedVisit = useRef<string | null>(null);
+  const tripShown = Boolean(trip) && !locations.isPending && !profile.isPending;
+  useEffect(() => {
+    if (!tripShown || !visit || glowedVisit.current === visit) return;
+    // Marked done only once the frame runs: a re-render in between cancels the frame, and the next run tries again.
+    const frame = requestAnimationFrame(() => {
+      glowedVisit.current = visit;
+      arrive(document.getElementById('commute-h')?.closest('section'));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [tripShown, visit]);
   const originId = trip?.originLocationId ?? profile.data?.commuteOriginLocationId ?? firstTrip?.originLocationId;
   const destinationId = trip?.destinationLocationId ?? profile.data?.commuteDestinationLocationId ?? firstTrip?.destinationLocationId;
 
@@ -503,7 +521,8 @@ function AllCebuView({ wide }: { wide: boolean }) {
   const types = (params.get('type')?.split(',') ?? []).filter((t): t is AlertType => (TYPES as readonly string[]).includes(t));
   const severities = (params.get('severity')?.split(',') ?? []).filter((s): s is Severity => (SEVERITIES as readonly string[]).includes(s));
   const alerts = useAlerts({ type: types.length ? types : undefined, severity: severities.length ? severities : undefined, limit: 200 });
-  const { selected, toggle, select, rowRef, previewed, previewRow, previewDot } = useAlertSelection();
+  const { selected, toggle, select, rowRef, rowOf, previewed, previewRow, previewDot } = useAlertSelection();
+  const visit = useLinkVisit();
   // Every road the traffic data covers, in the route's colors. Empty overnight or when the data is old.
   const flow = useTrafficFlow();
   const hasFlow = Boolean(flow.data?.updatedAt);
@@ -529,6 +548,20 @@ function AllCebuView({ wide }: { wide: boolean }) {
     openedLink.current = linked.id;
     select(linked.id);
   }, [linked, select]);
+  // The linked alert's row glows once per link followed, even a second time to the same alert (handoff <motion>, Arrival).
+  const linkedRowId = linked?.id ?? null;
+  const glowedVisit = useRef<string | null>(null);
+  useEffect(() => {
+    if (!linkedRowId || !visit || glowedVisit.current === visit) return;
+    // Marked done only once the frame finds the row: a re-render in between cancels the frame, and the next run tries again.
+    const frame = requestAnimationFrame(() => {
+      const row = rowOf(linkedRowId)?.querySelector('.row-btn');
+      if (!row) return;
+      glowedVisit.current = visit;
+      arrive(row);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [linkedRowId, visit, rowOf, shown]);
 
   let linkNote = '';
   if (ended) {

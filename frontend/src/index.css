@@ -4464,6 +4464,57 @@
   }
 }
 
+/* Arrival (src/lib/arrive.ts): where a link landed glows. A mango ring inside the element pulses twice and fades, after
+   a short wait so the page's own entrance has played. Only its opacity changes. Still mode holds it, then fades it. */
+[data-arrive] {
+  position: relative;
+}
+[data-arrive]::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  /* The halo outside can be clipped by a scrolling list; the ring and glow inside always show. */
+  box-shadow:
+    0 0 0 4px rgba(255, 194, 51, 0.3),
+    0 0 26px 4px rgba(255, 194, 51, 0.45),
+    inset 0 0 0 2px var(--mango),
+    inset 0 0 26px rgba(255, 194, 51, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  animation: arrive 1.9s var(--ease-out) 350ms both;
+}
+[data-arrive="still"]::after {
+  animation: arrive-still 1.6s linear both;
+}
+@keyframes arrive {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  36% {
+    opacity: 0.3;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes arrive-still {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes sheet-up {
   from {
     transform: translateY(100%);
