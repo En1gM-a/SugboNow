@@ -109,7 +109,7 @@ Update `SignUpForm` in [`HomePage.tsx`](../../frontend/src/pages/HomePage.tsx). 
 | Step | Fields | Rules |
 | --- | --- | --- |
 | 1. Your account | First name, email, password, confirm | As today, plus `maxLength={40}` on First name. "Next" checks these and moves on without calling Supabase |
-| 2. Where you live | Home city (select), address (text), mayor to follow (select), and the class-suspension note | All three required. Address has `maxLength={200}`. "Create account" checks these, then calls `signUp` |
+| 2. Your city and mayor | City to follow (select), home address (text), mayor to follow (select), and the class-suspension note | All three required. Address has `maxLength={200}`. "Create account" checks these, then calls `signUp` |
 
 - **Suggested mayor:** choosing a city selects a mayor, until the user picks one themselves. `cebu_city`, `mandaue_city` and `lapu_lapu_city` suggest themselves, and every other city suggests `cebu_province`.
 - **Address hint:** show "A barangay or street is enough." People don't need to give a house number.

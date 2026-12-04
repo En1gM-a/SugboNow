@@ -69,6 +69,8 @@ The code references were checked on 2026-11-06 against `main`, after #49 landed.
 
 ## 6. A city to follow, not a home city
 
+**Done (wording only):** sign-up and Profile now ask for a "City to follow", next to "Mayor to follow", and say it doesn't have to be where you live. Sign-up step 2 is now "Your city and mayor" ("Asa ka?"), and the landing page's town section says the same. The address field is now "Home address", and on `/welcome` Home's pin starts at that address when the list of Cebu places knows it, not at the city followed (`PlaceForm`). The list is still the 9 towns, and the saved value, the API and the database don't change. **Still open:** more towns, and following more than one city. The notes below are kept for that.
+
 **Asked for:** sign-up and Profile ask for a "Home city" from a short list. Ask which city to follow instead, or similar wording, so people don't have to live in one of the listed towns.
 
 **Today:**

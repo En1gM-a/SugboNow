@@ -57,7 +57,7 @@ export const MadeForCebu = memo(function MadeForCebu({ play }: { play: boolean }
               <RiseWords text="Made for Metro Cebu" />
             </h2>
             <p className="lp-b-text" style={{ marginTop: 10, maxWidth: '58ch' }}>
-              Asa ka nagpuyo? Your home city sets your weather and whose class suspensions you see.
+              Asa ka? Follow a city for its weather, and a mayor for class suspensions. Neither has to be where you live.
             </p>
             <div className="lp-towns" role="group" aria-label="Choose a town">
               {TOWNS.map((town, i) => (
