@@ -130,6 +130,7 @@ export function useSaveTrip() {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: SCHEDULE });
       void qc.invalidateQueries({ queryKey: ['brief'] });
+      void qc.invalidateQueries({ queryKey: ['routes'] });
     },
   });
 }

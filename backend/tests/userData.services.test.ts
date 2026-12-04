@@ -120,24 +120,33 @@ describe('schedule service', () => {
       update: vi.fn(async () => null),
       remove: vi.fn(async () => true),
     };
-    return { schedule, service: createScheduleService(schedule, locationsRepo(owned)) };
+    const fetchInitialRoute = vi.fn(async () => undefined);
+    return { schedule, fetchInitialRoute, service: createScheduleService(schedule, locationsRepo(owned), fetchInitialRoute) };
   }
 
-  it('creates an entry between two of the user’s places', async () => {
-    const { schedule, service } = setup();
+  it('creates an entry between two of the user’s places and triggers the initial route fetch', async () => {
+    const { schedule, fetchInitialRoute, service } = setup();
     await service.create(TEST_USER, body);
     expect(schedule.create).toHaveBeenCalledWith(TEST_USER, body);
+    expect(fetchInitialRoute).toHaveBeenCalledWith(TEST_USER.id, {
+      origin: expect.objectContaining({ id: HOME, lat: 10.3, lng: 123.9 }),
+      destination: expect.objectContaining({ id: SCHOOL, lat: 10.3, lng: 123.9 }),
+    });
   });
 
-  it('rejects places that are not the user’s', async () => {
-    const { schedule, service } = setup([]);
+  it('rejects places that are not the user’s without triggering the initial route fetch', async () => {
+    const { schedule, fetchInitialRoute, service } = setup([]);
     const error = await errorOf(service.create(TEST_USER, body));
     expect(error.details?.map((detail) => detail.path)).toEqual(['originLocationId', 'destinationLocationId']);
     expect(schedule.create).not.toHaveBeenCalled();
+    expect(fetchInitialRoute).not.toHaveBeenCalled();
   });
 
-  it('returns 404 when updating a missing entry', async () => {
-    const { service } = setup();
+  it('returns 404 when updating a missing entry and never triggers the initial route fetch on update', async () => {
+    const { schedule, fetchInitialRoute, service } = setup();
     expect((await errorOf(service.update(TEST_USER, 'entry-x', body))).status).toBe(404);
+    vi.mocked(schedule.update).mockResolvedValueOnce({ id: 'entry-1' } as ScheduleRow);
+    await service.update(TEST_USER, 'entry-1', body);
+    expect(fetchInitialRoute).not.toHaveBeenCalled();
   });
 });

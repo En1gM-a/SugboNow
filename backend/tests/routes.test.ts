@@ -1,10 +1,11 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 import { parseTomtomRoute, type RoadRoute, type TomtomRouteResponse } from '../src/integrations/tomtom.js';
 import { createIngestRoutesJob, MAX_ROUTE_REQUESTS_PER_RUN } from '../src/jobs/ingestRoutes.js';
 import { computeLeaveTime } from '../src/services/leaveTime.service.js';
 import type { LocationsRepository } from '../src/services/locations.repository.js';
-import type { PlaceRouteMeta, RoutePair, RoutesJobRepository, RoutesRepository } from '../src/services/routes.repository.js';
-import { createRoutesService } from '../src/services/routes.service.js';
+import { claimInitialRoute, type PlaceRouteMeta, type RoutePair, type RoutesJobRepository, type RoutesRepository } from '../src/services/routes.repository.js';
+import { createInitialRouteFetcher, createRoutesService } from '../src/services/routes.service.js';
 import type { AlertRow, AlertType, LocationRow, PlaceRouteRow, TrafficFlowLines } from '../src/types/index.js';
 import { simplifyLine, type Bounds, type LatLngPair } from '../src/utils/geo.js';
 import { notFound } from '../src/utils/errors.js';
@@ -369,5 +370,98 @@ describe('leave time with a road route', () => {
     const result = computeLeaveTime(trip);
     // 7.13 km straight line × 1.3 = 9.3 km.
     expect(result.distanceKm).toBe(9.3);
+  });
+});
+
+describe('first-trip initial route fetcher', () => {
+  function setup(options: { apiKey?: string; claimResult?: boolean; usesCclex?: boolean } = {}) {
+    const written: PlaceRouteRow[] = [];
+    const claim = vi.fn(async () => options.claimResult ?? true);
+    const save = vi.fn(async (row: PlaceRouteRow) => {
+      written.push(row);
+    });
+    const fetchRoute = vi.fn(async (_key: string, _from: unknown, _to: unknown, opts: { allowCclex: boolean }) =>
+      opts.allowCclex ? roadRoute(options.usesCclex ?? false) : roadRoute(false, 17_900),
+    );
+    const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const fetchInitialRoute = createInitialRouteFetcher({
+      apiKey: options.apiKey,
+      claim,
+      save,
+      fetchRoute,
+      logger,
+      now: () => now,
+    });
+    return { fetchInitialRoute, claim, save, fetchRoute, written, logger };
+  }
+
+  it('fetches once and copies allow_cclex false when the fastest route avoids CCLEX', async () => {
+    const { fetchInitialRoute, claim, fetchRoute, written } = setup({ apiKey: 'key', usesCclex: false });
+    await fetchInitialRoute(TEST_USER.id, pair);
+
+    expect(claim).toHaveBeenCalledWith(TEST_USER.id, now);
+    expect(fetchRoute).toHaveBeenCalledTimes(1);
+    expect(written.map((row) => [row.allow_cclex, row.uses_cclex])).toEqual([
+      [true, false],
+      [false, false],
+    ]);
+  });
+
+  it('fetches both routes when the fastest route crosses CCLEX', async () => {
+    const { fetchInitialRoute, fetchRoute, written } = setup({ apiKey: 'key', usesCclex: true });
+    await fetchInitialRoute(TEST_USER.id, pair);
+
+    expect(fetchRoute).toHaveBeenCalledTimes(2);
+    expect(written.map((row) => [row.allow_cclex, row.uses_cclex, row.distance_m])).toEqual([
+      [true, true, 14_230],
+      [false, false, 17_900],
+    ]);
+  });
+
+  it('skips TomTom when the user already claimed their one-time fetch', async () => {
+    const { fetchInitialRoute, claim, fetchRoute, save } = setup({ apiKey: 'key', claimResult: false });
+    await fetchInitialRoute(TEST_USER.id, pair);
+
+    expect(claim).toHaveBeenCalledTimes(1);
+    expect(fetchRoute).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('skips claim and TomTom without an API key', async () => {
+    const { fetchInitialRoute, claim, fetchRoute } = setup();
+    await fetchInitialRoute(TEST_USER.id, pair);
+
+    expect(claim).not.toHaveBeenCalled();
+    expect(fetchRoute).not.toHaveBeenCalled();
+  });
+
+  it('swallows TomTom or claim errors with a warning so trip creation still succeeds', async () => {
+    const { fetchInitialRoute, fetchRoute, logger } = setup({ apiKey: 'key' });
+    fetchRoute.mockRejectedValueOnce(new Error('HTTP 429'));
+    await expect(fetchInitialRoute(TEST_USER.id, pair)).resolves.toBeUndefined();
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('claims the one-time slot only when initial_route_fetched_at is null', async () => {
+    const calls: unknown[][] = [];
+    const run = async (rows: Array<{ id: string }>) => {
+      const query = {
+        update: (v: unknown) => (calls.push(['update', v]), query),
+        eq: (c: string, v: unknown) => (calls.push(['eq', c, v]), query),
+        is: (c: string, v: unknown) => (calls.push(['is', c, v]), query),
+        select: (c: string) => (calls.push(['select', c]), Promise.resolve({ data: rows, error: null })),
+      };
+      const db = { from: (t: string) => (calls.push(['from', t]), query) } as unknown as SupabaseClient;
+      return claimInitialRoute(db, TEST_USER.id, now);
+    };
+    expect(await run([{ id: TEST_USER.id }])).toBe(true);
+    expect(calls).toEqual([
+      ['from', 'profiles'],
+      ['update', { initial_route_fetched_at: now.toISOString() }],
+      ['eq', 'id', TEST_USER.id],
+      ['is', 'initial_route_fetched_at', null],
+      ['select', 'id'],
+    ]);
+    expect(await run([])).toBe(false);
   });
 });

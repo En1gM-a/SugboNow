@@ -17,7 +17,11 @@ They communicate only through the REST contract in `docs/api-contract.md`.
 
 **Golden rule:** browser users must never trigger calls to external data providers. Scheduled backend jobs fetch external sources, normalize and deduplicate data, then write it to Supabase. The REST API reads from Supabase.
 
-**One approved exception:** `POST /api/lgu-posts/refresh`. After sign-in, the backend (never the browser) checks the user's subscribed LGU Facebook page for new posts, throttled to one check per page per `FB_REFRESH_INTERVAL_MINUTES` with one check per page at a time, falling back to saved posts on failure. Do not add other user-triggered external calls without the team's agreement.
+**Approved exceptions (backend-only, never the browser):**
+- `POST /api/lgu-posts/refresh`: after sign-in, checks the user's subscribed LGU Facebook page for new posts, throttled to one check per page per `FB_REFRESH_INTERVAL_MINUTES` with one check per page at a time, falling back to saved posts on failure.
+- `POST /api/schedule` (first-time users, once per account): fetches the TomTom road route for the user's first weekly trip (1–2 requests, atomically guarded by `profiles.initial_route_fetched_at`) so traffic on their route shows right after registration, falling back to `ingestRoutes` on failure. Every subsequent trip waits for the scheduled job.
+
+Do not add other user-triggered external calls without the team's agreement.
 
 ## Technology
 
