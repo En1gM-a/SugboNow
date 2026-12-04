@@ -902,6 +902,16 @@
     align-items: center;
     gap: 6px;
   }
+  .when {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .clock {
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
   .live-dot {
     position: relative;
     width: 8px;

@@ -60,15 +60,15 @@ describe('parsePagasaRegional', () => {
 describe('cebuWeatherAlerts', () => {
   const alerts = cebuWeatherAlerts(parsePagasaRegional(html).advisories, now);
 
-  it('makes one alert per Metro Cebu town an advisory names, pinned to that town', () => {
+  it('makes one alert per Cebu town an advisory names, pinned to that town', () => {
     const advisory = alerts.filter((a) => a.severity === 'medium');
-    expect(advisory.map((a) => a.areaName)).toEqual(['Consolacion', 'Mandaue City', 'Lapu-Lapu City', 'Cordova']);
+    // San Francisco and Poro are on the Camotes Islands, matched by their own names.
+    expect(advisory.map((a) => a.areaName)).toEqual(['Consolacion', 'Mandaue City', 'Lapu-Lapu City', 'San Francisco', 'Poro', 'Cordova']);
     expect(advisory.every((a) => a.lat !== null && a.type === 'weather' && a.source === 'pagasa')).toBe(true);
     expect(advisory[2].title).toBe('Thunderstorm advisory: Lapu-Lapu City');
-    // Towns outside Metro Cebu stay in the text.
     expect(advisory[0].summary).toContain('San Francisco, Poro, Cordova');
     expect(advisory[0].endsAt).toBe('2026-11-06T19:53:00.000Z');
-    expect(new Set(advisory.map((a) => a.fingerprint)).size).toBe(4);
+    expect(new Set(advisory.map((a) => a.fingerprint)).size).toBe(6);
   });
 
   it('makes one unpinned alert for a province-wide watch', () => {
@@ -79,7 +79,7 @@ describe('cebuWeatherAlerts', () => {
   });
 
   it('skips advisories that don\'t name Cebu or have ended', () => {
-    expect(alerts).toHaveLength(5);
+    expect(alerts).toHaveLength(7);
     expect(cebuWeatherAlerts(parsePagasaRegional(html).advisories, new Date('2026-11-07T12:00:00+08:00'))).toEqual([]);
   });
 });
@@ -89,7 +89,7 @@ describe('ingestPagasa job', () => {
     const saveRegionalForecast = vi.fn();
     const upsert = vi.fn(async (list: NewAlert[], _options: { updateExisting: boolean }) => list.length);
     const result = await createIngestPagasaJob({ alerts: { upsert }, weather: { saveRegionalForecast }, fetchPage: async () => html }).run(now);
-    expect(result).toEqual({ status: 'ok', detail: '2 forecast periods, 5 outlook days, 5 Cebu thunderstorm alerts', saved: 6 });
+    expect(result).toEqual({ status: 'ok', detail: '2 forecast periods, 5 outlook days, 7 Cebu thunderstorm alerts', saved: 8 });
     expect(saveRegionalForecast).toHaveBeenCalledWith(
       expect.objectContaining({ region: 'visayas', issuedAt: '2026-11-06T09:00:00.000Z', rainfallWarning: null }),
     );
