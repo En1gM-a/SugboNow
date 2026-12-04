@@ -11,7 +11,9 @@ Shared repository instructions discovered natively by Antigravity across the rep
   - `supabase/` — Postgres migrations, Row-Level Security (RLS) policies, and `seed.sql`.
 - **REST contract:** `frontend/` and `backend/` communicate solely through [`docs/api-contract.md`](docs/api-contract.md). Update the contract before changing API request/response shapes.
 - **Golden rule:** Browser users must never trigger calls to external data providers. Scheduled backend jobs ingest data into Supabase, and the REST API reads from Supabase.
-- **Approved exception:** `POST /api/lgu-posts/refresh` checks the authenticated user's subscribed LGU Facebook page from the backend (throttled per page, falling back to saved posts on failure).
+- **Approved exceptions (backend-only):**
+  - `POST /api/lgu-posts/refresh` checks the authenticated user's subscribed LGU Facebook page (throttled per page, falling back to saved posts on failure).
+  - `POST /api/schedule` fetches the TomTom road route once per account on a first-time user's first trip (atomically guarded by `profiles.initial_route_fetched_at`, falling back to `ingestRoutes` on failure); subsequent trips wait for the scheduled job.
 
 ## Antigravity Swarm Setup
 

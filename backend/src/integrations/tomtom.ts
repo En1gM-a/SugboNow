@@ -218,7 +218,7 @@ export async function fetchTomtomRoute(
   apiKey: string,
   from: LatLng,
   to: LatLng,
-  options: { allowCclex: boolean },
+  options: { allowCclex: boolean; timeoutMs?: number },
 ): Promise<RoadRoute> {
   const params = new URLSearchParams({
     key: apiKey,
@@ -233,6 +233,7 @@ export async function fetchTomtomRoute(
   const body = await fetchJson<TomtomRouteResponse>(
     "TomTom",
     `https://api.tomtom.com/routing/1/calculateRoute/${from.lat},${from.lng}:${to.lat},${to.lng}/json?${params}`,
+    options.timeoutMs ? { timeoutMs: options.timeoutMs } : undefined,
   );
   const route = parseTomtomRoute(body);
   if (!route) throw new IntegrationError(TOMTOM_SOURCE, "TomTom returned no route");

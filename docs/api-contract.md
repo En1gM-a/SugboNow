@@ -193,6 +193,7 @@ The frontend geocodes addresses (e.g. with the map); the API stores the coordina
   - `daysOfWeek`: `0` = Sunday … `6` = Saturday; duplicates removed, sorted.
   - `arriveBy`: 24-hour `"HH:MM"`, Asia/Manila.
   - Origin and destination must be two different places of the user's.
+  - On a first-time user's first trip (at most once per account), the backend immediately fetches the TomTom road route for that pair so traffic on the route shows right after sign-up. If that fetch fails, the trip is still saved (`201`) and the scheduled `ingestRoutes` job fills it in later. Every trip after that, and any edit, waits for `ingestRoutes`.
 - `PUT /api/schedule/:id` → ScheduleEntry. Same body (full replacement).
 - `DELETE /api/schedule/:id` → `204`.
 
@@ -246,7 +247,7 @@ freshness), never the browser.
 | `alerts` | Active and upcoming `traffic`, `closure` and `flood` alerts within 100 m of this route's line, most important first, as Alert objects without `nearPlaces`. On My commute these are the only traffic alerts to show, on the map and in the list. Taken from the newest 200 such alerts around the two routes. |
 
 - Show `withCclex` or `withoutCclex` by the profile's `allowCclex`. When the one you need is `null`, show only the two places and a note that the road route is still being found, with no line.
-- Routes are fetched only for pairs a trip or the usual commute uses, within about 30 minutes of saving them, and again when a place moves or the route is a week old. Other pairs stay `null`. `traffic` and `alerts` are worked out on every request, so they stay current.
+- Routes are fetched only for pairs a trip or the usual commute uses: immediately once on a first-time user's first `POST /api/schedule`, and otherwise within about 30 minutes of saving them (`ingestRoutes`), and again when a place moves or the route is a week old. Other pairs stay `null`. `traffic` and `alerts` are worked out on every request, so they stay current.
 
 ## GET /api/traffic-flow
 
@@ -579,5 +580,5 @@ database; the API only reads it.
 | SunStar / Cebu Daily News stories | Every 30 minutes |
 | GNews stories | Every 3 hours |
 | Daily briefs | On the user's first open that day, and again within 2 hours of each trip's leave time |
-| Road routes (TomTom Routing) | Every 30 minutes (:20, :50), only for new or moved places; otherwise weekly |
+| Road routes (TomTom Routing) | Immediately once on a first-time user's first trip; every 30 minutes (:20, :50) for all other new or moved places, otherwise weekly |
 | Mayor's Facebook posts | On sign-in, at most every 10 minutes per page |

@@ -1,6 +1,6 @@
 import { fetchTomtomRoute, type RoadRoute } from "../integrations/tomtom";
 import type { RoutePair, RoutesJobRepository, PlaceRouteMeta } from "../services/routes.repository";
-import { routeFitsPlaces } from "../services/routes.service";
+import { routeFitsPlaces, toPlaceRouteRow } from "../services/routes.service";
 import type { PlaceRouteRow } from "../types";
 import type { LatLng } from "../utils/geo";
 import type { Job } from "./types";
@@ -21,23 +21,6 @@ const routeKey = (origin: string, destination: string, allowCclex: boolean) => `
 
 // A route fetched in this run carries its line; one read from the database only has its summary.
 const hasLine = (route: PlaceRouteMeta | PlaceRouteRow): route is PlaceRouteRow => "line" in route;
-
-function toRow(pair: RoutePair, allowCclex: boolean, route: RoadRoute, now: Date): PlaceRouteRow {
-  return {
-    origin_location_id: pair.origin.id,
-    destination_location_id: pair.destination.id,
-    allow_cclex: allowCclex,
-    origin_lat: pair.origin.lat,
-    origin_lng: pair.origin.lng,
-    destination_lat: pair.destination.lat,
-    destination_lng: pair.destination.lng,
-    distance_m: route.distanceM,
-    travel_s: route.travelS,
-    uses_cclex: route.usesCclex,
-    line: route.line,
-    fetched_at: now.toISOString(),
-  };
-}
 
 // Road routes for every pair of places a trip or a usual commute uses: the
 // fastest route, and, when that one crosses CCLEX, the fastest that avoids it.
@@ -73,7 +56,7 @@ export function createIngestRoutesJob(deps: IngestRoutesDeps): Job {
         }
         requests++;
         try {
-          const row = toRow(pair, allowCclex, await fetchRoute(apiKey, pair.origin, pair.destination, { allowCclex }), now);
+          const row = toPlaceRouteRow(pair, allowCclex, await fetchRoute(apiKey, pair.origin, pair.destination, { allowCclex }), now);
           await deps.routes.save(row);
           written++;
           return row;
