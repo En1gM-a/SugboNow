@@ -23,8 +23,8 @@ import { createLocationsRepository } from "./services/locations.repository";
 import { createLocationsService } from "./services/locations.service";
 import { createProfileRepository } from "./services/profile.repository";
 import { createProfileService } from "./services/profile.service";
-import { createRoutesJobRepository, createRoutesRepository } from "./services/routes.repository";
-import { createRoutesService } from "./services/routes.service";
+import { claimInitialRoute, createRoutesJobRepository, createRoutesRepository } from "./services/routes.repository";
+import { createInitialRouteFetcher, createRoutesService } from "./services/routes.service";
 import { createTrafficFlowRepository } from "./services/trafficFlow.repository";
 import { createTrafficFlowService } from "./services/trafficFlow.service";
 import { createScheduleRepository } from "./services/schedule.repository";
@@ -48,8 +48,15 @@ export function createContainer(): Container {
   const lguSourcesRepo = createLguSourcesRepository(supabaseAdmin);
   const lguPostsRepo = createLguPostsRepository(supabaseAdmin);
   const locationsRepo = createLocationsRepository(createUserClient);
+  const routesJobRepo = createRoutesJobRepository(supabaseAdmin);
   const trafficFlowRepo = createTrafficFlowRepository(supabaseAdmin);
   const trafficFlow = createTrafficFlowService(trafficFlowRepo);
+  const fetchInitialRoute = createInitialRouteFetcher({
+    apiKey: env.TOMTOM_API_KEY,
+    claim: (userId, at) => claimInitialRoute(supabaseAdmin, userId, at),
+    save: (route) => routesJobRepo.save(route),
+    logger,
+  });
 
   const briefs = createBriefService({
     briefs: createBriefRepository(supabaseAdmin),
@@ -73,7 +80,7 @@ export function createContainer(): Container {
       lguSources: lguSourcesRepo,
     }),
     locations: createLocationsService(locationsRepo),
-    schedule: createScheduleService(createScheduleRepository(createUserClient), locationsRepo),
+    schedule: createScheduleService(createScheduleRepository(createUserClient), locationsRepo, fetchInitialRoute),
     routes: createRoutesService({
       routes: createRoutesRepository(createUserClient),
       locations: locationsRepo,
@@ -98,7 +105,7 @@ export function createContainer(): Container {
   const jobDependencies: JobDependencies = {
     alerts: alertsRepo,
     weather: weatherRepo,
-    routes: createRoutesJobRepository(supabaseAdmin),
+    routes: routesJobRepo,
     trafficFlow: trafficFlowRepo,
     keys: { tomtom: env.TOMTOM_API_KEY, gnews: env.GNEWS_API_KEY, weatherApi: env.WEATHER_API_KEY },
     feeds: { sunstar: env.SUNSTAR_RSS_URL, cebuDailyNews: env.CDN_RSS_URL },

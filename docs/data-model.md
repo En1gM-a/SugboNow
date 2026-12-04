@@ -27,11 +27,12 @@ them from the auth metadata and saves a bad value as empty, so it never blocks a
 sign-up. Read them from `profiles`, never from `user_metadata`, which doesn't
 change when the user edits their Profile. See `docs/handoffs/signup.md`.
 
-`0009_add_place_routes.sql` adds one more:
+`0009_add_place_routes.sql` and `0012_add_initial_route_fetched_at.sql` add two more:
 
 | Column | Type | Notes |
 | --- | --- | --- |
 | `allow_cclex` | `boolean`, not null, default `true` | Whether routes and leave times may use CCLEX, the toll expressway between Cordova and Cebu City. One setting for every trip; the Traffic page's "Use CCLEX" switch changes it. |
+| `initial_route_fetched_at` | `timestamptz`, nullable | Set once by the backend (service role) when a first-time user's first trip claims the immediate TomTom route fetch; guarded against changes by browser/authenticated roles and never returned by `/api/profile`. |
 
 ## public.lgu_sources
 

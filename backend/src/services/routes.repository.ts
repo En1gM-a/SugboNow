@@ -112,3 +112,15 @@ export function createRoutesRepository(clientFor: UserClientFactory): RoutesRepo
     },
   };
 }
+
+// Atomically claims a user's one-time first-trip TomTom route fetch; false if already claimed.
+export async function claimInitialRoute(db: SupabaseClient, userId: string, at: Date): Promise<boolean> {
+  const { data, error } = await db
+    .from("profiles")
+    .update({ initial_route_fetched_at: at.toISOString() })
+    .eq("id", userId)
+    .is("initial_route_fetched_at", null)
+    .select("id");
+  if (error) throw dbError(error);
+  return (data ?? []).length > 0;
+}

@@ -2,8 +2,8 @@
 
 Every source is fetched by a scheduled backend job (see `backend/src/jobs/`)
 and written to Supabase. Browsers never call these sources; the only
-user-triggered fetch is the throttled LGU Facebook check described in
-`docs/api-contract.md`. Quotas were checked in October 2026; re-check each
+user-triggered fetches are the throttled LGU Facebook check and the one-time
+first-trip TomTom route fetch described in `docs/api-contract.md`. Quotas were checked in October 2026; re-check each
 provider's dashboard before relying on them.
 
 | Source | What | Key | Job and schedule (Asia/Manila) | Quota use |
@@ -52,7 +52,7 @@ provider's dashboard before relying on them.
   **Check with the real key:** that TomTom marks CCLEX as a toll road. If it doesn't, routes still work,
   but the CCLEX switch never appears.
 - Lines are simplified to at most 300 points before saving.
-- A route is fetched again when a place moves or after 7 days. At most 40 requests a run; the rest wait.
+- A route is fetched immediately once on a first-time user's first `POST /api/schedule` (1–2 requests, guarded by `profiles.initial_route_fetched_at`), and otherwise by `ingestRoutes` within 30 minutes, then again when a place moves or after 7 days. At most 40 requests a run; the rest wait.
 
 ## WeatherAPI.com
 
