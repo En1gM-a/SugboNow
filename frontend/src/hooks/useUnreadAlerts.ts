@@ -1,7 +1,7 @@
 // Unread alerts for the bell (handoff <icons>): alerts near the user's places (GET /api/alerts?relevant=true)
 // whose ids aren't in the seen list, which is saved in localStorage.
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useAlerts } from './useFeeds';
 
 const SEEN_KEY = 'sn-seen-alerts';
@@ -26,7 +26,7 @@ export function useUnreadAlerts() {
   const alerts = useAlerts({ relevant: true });
   const [seen, setSeen] = useState(readSeen);
   const list = alerts.data;
-  const count = list ? list.filter((a) => !seen.has(a.id)).length : 0;
+  const unreadIds = useMemo(() => new Set((list ?? []).filter((a) => !seen.has(a.id)).map((a) => a.id)), [list, seen]);
 
   const markAllSeen = useCallback(() => {
     if (!list) return;
@@ -36,5 +36,5 @@ export function useUnreadAlerts() {
     setSeen(next);
   }, [list, seen]);
 
-  return { count, loaded: alerts.isSuccess, markAllSeen };
+  return { alerts, count: unreadIds.size, unreadIds, loaded: alerts.isSuccess, markAllSeen };
 }

@@ -149,6 +149,8 @@ The code references were checked on 2026-11-06 against `main`, after #49 landed.
 
 ## 9. The bell shows what's new instead of leaving the page
 
+**Done:** tapping the bell lists every alert near the user's places, newest first, in a pop-up under it (a bottom sheet on phones). Each row shows the area and how long ago, and the unread ones are tagged "New". Tapping one opens it on the Traffic map, and "See all on the traffic map" sits at the bottom. The list scrolls instead of stopping at a set number. The alerts count as seen once it closes. See `Bell` in `frontend/src/components/layout/Bell.tsx`; the spec's "The bell" in `docs/handoffs/frontend.md` changed with it.
+
 **Asked for:** tapping the notification bell jumps to the Traffic page. Instead, open a small pop-up that says what each new alert is about.
 
 **Today:**
