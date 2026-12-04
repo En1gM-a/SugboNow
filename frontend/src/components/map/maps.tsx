@@ -4,7 +4,9 @@
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AttributionControl, CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { Icon } from '@/components/icons/Icon';
 import { ICON_PATHS } from '@/components/icons/paths';
 import { getDisplay, useDisplay } from '@/lib/display';
 import { CEBU_CENTER, KIND_META } from '@/lib/places';
@@ -98,18 +100,74 @@ function placeIcon(kind: LocationKind, label: string) {
   });
 }
 
+/** The places (and route) in view, or all of Metro Cebu when there are none: the map's starting view. */
+function fitHome(map: L.Map, points: Array<[number, number]>, bottomInset: number) {
+  const animate = !getDisplay().still;
+  if (points.length === 0) map.setView(CEBU, 12, { animate });
+  else if (points.length === 1) map.setView(points[0], 14, { animate });
+  else map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [48, 56], paddingBottomRight: [48, 48 + bottomInset], maxZoom: 15, animate });
+}
+
 function FitBounds({ points, bottomInset = 0 }: { points: Array<[number, number]>; bottomInset?: number }) {
   const map = useMap();
   const key = points.map((p) => p.join(',')).join('|');
   useEffect(() => {
-    if (points.length === 0) return;
-    const animate = !getDisplay().still;
-    if (points.length === 1) map.setView(points[0], 14, { animate });
-    else map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [48, 56], paddingBottomRight: [48, 48 + bottomInset], maxZoom: 15, animate });
+    if (points.length > 0) fitHome(map, points, bottomInset);
     // Only when the places themselves change, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, map, bottomInset]);
   return null;
+}
+
+// Cebu province, Bantayan to Santander and out to the Camotes, with a little margin.
+const CEBU_BOUNDS = L.latLngBounds([9.3, 123.2], [11.4, 124.5]);
+// Zoomed out past this, Cebu is too small to read.
+const LOST_ZOOM = 9;
+
+/**
+ * "Back to Cebu", under the zoom buttons. It shows only when none of Cebu is in view or the map is zoomed out past it,
+ * and puts the map back on its starting view.
+ */
+function BackToCebu({ onHome }: { onHome: (map: L.Map) => void }) {
+  const map = useMap();
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  const [lost, setLost] = useState(false);
+
+  useEffect(() => {
+    const control = new L.Control({ position: 'topleft' });
+    control.onAdd = () => {
+      const el = L.DomUtil.create('div', 'map-home');
+      L.DomEvent.disableClickPropagation(el);
+      L.DomEvent.disableScrollPropagation(el);
+      return el;
+    };
+    control.addTo(map);
+    const check = () => setLost(map.getZoom() < LOST_ZOOM || !map.getBounds().intersects(CEBU_BOUNDS));
+    setBox(control.getContainer() ?? null);
+    check();
+    map.on('moveend', check);
+    return () => {
+      map.off('moveend', check);
+      control.remove();
+    };
+  }, [map]);
+
+  if (!box || !lost) return null;
+  return createPortal(
+    <button
+      type="button"
+      className="map-home-btn"
+      onClick={() => {
+        onHome(map);
+        // The button goes away once the map is back, so keyboard focus moves to the map instead of being lost.
+        map.getContainer().focus({ preventScroll: true });
+      }}
+    >
+      <Icon name="map-pin" />
+      Back to Cebu
+    </button>,
+    box,
+  );
 }
 
 function FlyTo({ target }: { target: [number, number] | null }) {
@@ -233,6 +291,7 @@ export function AlertsMap({
         <AutoResize />
         <WheelZoom />
         <FitBounds points={points} bottomInset={bottomInset} />
+        <BackToCebu onHome={(map) => fitHome(map, points, bottomInset)} />
         {selected && <FlyTo target={[selected.lat as number, selected.lng as number]} />}
         {flowLevels && <TrafficLines lines={flowLevels} weight={3} opacity={0.8} />}
         {road && (
@@ -320,6 +379,7 @@ export function WeatherMap({ areas, hour, selected, onSelect, center = [10.31, 1
         <AutoResize />
         <WheelZoom />
         <KeepInView target={chosen ? [chosen.area.lat, chosen.area.lng] : null} />
+        <BackToCebu onHome={(map) => map.setView(center, 11, { animate: !getDisplay().still })} />
         {areas.map((w, i) => (
           <Marker
             key={w.area.slug}
