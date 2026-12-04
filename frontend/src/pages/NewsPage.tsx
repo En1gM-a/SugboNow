@@ -136,6 +136,14 @@ export default function NewsPage() {
         <Segmented label="Filter stories by area" value={area?.slug ?? 'all'} options={options} onChange={(value) => setFilters({ area: value === 'all' ? null : value, alerts: alertsOnly })} />
       </div>
 
+      {/* Above the grid, not in the feed column, so the first story and the "Right now" card start level. */}
+      {!news.isPending && !news.isError && stories.length > 0 && (
+        <p className="feed-meta muted small tabular-nums">
+          {updatedAgo(news.dataUpdatedAt, now)}
+          {USE_MOCKS && ' · Sample headlines'}
+        </p>
+      )}
+
       <div className="grid12">
         <section className="feed span-8" aria-label="Stories">
           {newCount > 0 && (
@@ -163,10 +171,6 @@ export default function NewsPage() {
             </div>
           ) : (
             <>
-              <p className="feed-meta muted small tabular-nums">
-                {updatedAgo(news.dataUpdatedAt, now)}
-                {USE_MOCKS && ' · Sample headlines'}
-              </p>
               <div className={cx('feed-list', news.isPlaceholderData && 'is-stale')}>
                 {onScreen.map((article, i) => (
                   <StoryCard key={article.id} article={article} i={i} now={now} />
