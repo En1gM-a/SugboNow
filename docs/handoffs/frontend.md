@@ -306,7 +306,7 @@ The bell (a control icon that reacts):
 - A badge shows the number of unread alerts: status-high with white text, at least 19px tall, at the bell's top right. It pops in from scale 0.4 with ease-pop over 400 ms whenever the bell rings, and it's hidden at zero.
 - Unread means alerts from GET /api/alerts?relevant=true whose ids aren't in the seen list, which is saved in localStorage.
 - It rings 1.1 s after sign-in if anything is unread, and whenever an alerts refetch brings a new unread alert. It never rings on a timer or just because a page opened.
-- Tapping it opens /traffic and marks everything as seen.
+- Tapping it lists the alerts near the user's places (GET /api/alerts?relevant=true), newest first: a solid pop-up under the bell from 720px up (it springs in over about 220 ms and fades out in 120 ms), a bottom sheet on phones. Each row shows the type's live icon, the title, the area and how long ago, a mango "New" tag on unread ones and the severity chip. Tapping one opens it on the Traffic map (/traffic?view=all&alert=<id>); "See all on the traffic map" opens /traffic. Esc, a tap outside or tabbing out closes the pop-up, and focus goes back to the bell after Esc. Everything counts as seen once the list closes, so the badge doesn't empty while the list is being read. Empty: "No alerts near your places right now. Ingat sa dalan!"
 - Accessibility: its aria-label says "Alerts, 3 new". When the count rises, one visually hidden <span role="status" aria-atomic="true"> announces "1 new alert near your places". Never put a live region on the bare number.
 - In still mode, the badge changes but nothing moves.
 
