@@ -11,7 +11,7 @@ provider's dashboard before relying on them.
 | [TomTom Traffic](https://developer.tomtom.com) Incident Details v5 | Traffic incidents in Metro Cebu | `TOMTOM_API_KEY` | `ingestTraffic`, every 15 min 05:00–22:45 | 72 of 2,500 requests/day |
 | [TomTom Traffic Flow](https://developer.tomtom.com) Vector Flow Tiles v4 | Speed on every road in Metro Cebu, against its free-flow speed | `TOMTOM_API_KEY` | `ingestTraffic`, with the incidents | 49 tiles a run: about 110,000 of 200,000 tiles/month |
 | [TomTom Routing](https://developer.tomtom.com) Calculate Route v1 | Road routes between saved places, with and without CCLEX | `TOMTOM_API_KEY` | `ingestRoutes`, every 30 min (:20, :50) | Shares the 2,500/day above. 1–2 per new or moved pair of places, then 1–2 per pair a week; at most 40 a run |
-| [WeatherAPI.com](https://www.weatherapi.com) forecast | Conditions, 24-hour forecast, official warnings per area | `WEATHER_API_KEY` | `ingestWeather`, hourly at :05 | 9 areas × 24 × 30 ≈ 6,500 of 100,000 calls/month |
+| [WeatherAPI.com](https://www.weatherapi.com) forecast | Conditions, 24-hour forecast, official warnings per area | `WEATHER_API_KEY` | `ingestWeather`, hourly at :05 | 53 cities and towns × 24 × 31 ≈ 39,000 of 100,000 calls/month |
 | [GNews](https://gnews.io) search | Cebu articles about suspensions, floods, closures, utilities, storms | `GNEWS_API_KEY` | `ingestNews`, every 3 hours at :20 | 3 queries × 8 = 24 of 100 requests/day |
 | SunStar RSS | Cebu stories | none | `ingestSunstar`, every 30 min | — |
 | Cebu Daily News (CDN Digital) RSS | Cebu stories from "Latest News" | none | `ingestCebuDailyNews`, every 30 min (offset 15 min) | — |
@@ -57,13 +57,14 @@ provider's dashboard before relying on them.
 
 ## WeatherAPI.com
 
-- Polls the centre of each Metro Cebu area (`backend/src/config/areas.ts`) with
+- Polls the centre of each of Cebu province's 53 cities and towns (`backend/src/config/areas.ts`) with
   `days=2&alerts=yes`, and replaces that area's `weather_snapshots` row.
 - Raises a `weather` alert only for rain that can disrupt trips in the next 12 hours (hours with ≥ 70% chance):
   - heavy rain (≥ 7.5 mm in an hour, or ≥ 20 mm total) → `high`
   - thunderstorms, or ≥ 6 mm total → `medium`
   - light rain → no alert
-- Official warnings passed through by WeatherAPI become `weather` alerts, once per warning.
+- Official warnings passed through by WeatherAPI become `weather` alerts, one per area that reports the warning,
+  pinned to that area so it matches the places near it.
 - PAGASA's API (TenDay) still needs the formal request letter. Its Visayas page is
   read instead (below); typhoon signals still come in through the news sources.
 
@@ -102,7 +103,7 @@ page's alerts have no single point.
   Visayas page (`backend/src/integrations/pagasa.ts`). There is no key and no official API, so it reads the page.
 - The night and day forecast, the extended outlook and the heavy-rainfall warning replace the `regional_forecasts`
   row for `visayas` (`GET /api/weather/pagasa`).
-- Thunderstorm advisories that name Cebu become `weather` alerts (`medium`), one per Metro Cebu town named and placed
+- Thunderstorm advisories that name Cebu become `weather` alerts (`medium`), one per Cebu town named and placed
   at its centre, ending 2 hours after issue. Watches that name Cebu become one `low` alert for the province, for the
   hours the watch states. Fingerprint `pagasa:<sha1 of heading, issue time and area>`.
 - Page times are Manila time. Content is DOST-PAGASA public information; the app credits PAGASA and links the page.

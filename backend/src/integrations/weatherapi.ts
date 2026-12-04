@@ -1,5 +1,5 @@
 // WeatherAPI.com forecast API. Free tier: 100,000 calls/month; the weather
-// job polls each Metro Cebu area hourly (about 6,500 calls/month). Saves the
+// job polls each of Cebu's 53 cities and towns hourly (about 39,000 calls/month). Saves the
 // current conditions and next 24 hours per area, and raises an alert only for
 // weather that can disrupt a commute or lead to floods and class suspensions:
 // heavy rain, thunderstorms, and official weather warnings.
@@ -147,8 +147,9 @@ export function rainAlert(area: CebuArea, forecast: WeatherApiForecast, now: Dat
   };
 }
 
-// Official warnings passed through by WeatherAPI. The same warning appears
-// for every area polled, so it is fingerprinted by content, not area.
+// Official warnings passed through by WeatherAPI, one per area it comes back for,
+// pinned there like the rain alerts, so each matches the places near that area.
+// (One copy for all areas took the pin of whichever area was polled last.)
 export function officialWeatherAlerts(area: CebuArea, forecast: WeatherApiForecast, now: Date): NewAlert[] {
   return (forecast.alerts?.alert ?? []).flatMap((warning): NewAlert[] => {
     const title = (warning.headline || warning.event || "").trim();
@@ -168,7 +169,7 @@ export function officialWeatherAlerts(area: CebuArea, forecast: WeatherApiForeca
         endsAt: warning.expires ?? addHours(now, 12).toISOString(),
         sourceUrl: null,
         imageUrl: null,
-        fingerprint: `weatherapi:official:${sha1(`${title}|${warning.effective ?? ""}`)}`,
+        fingerprint: `weatherapi:official:${area.slug}:${sha1(`${title}|${warning.effective ?? ""}`)}`,
         raw: { event: warning.event ?? null, severity: warning.severity ?? null },
       },
     ];
