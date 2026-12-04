@@ -449,7 +449,7 @@ function SignUpForm({ active, play, headingRef, locked, onSwitch, onGoogle, onSi
             <Field
               id="su-address"
               row={rowTwo++}
-              label="Address"
+              label="Home address"
               autoComplete="street-address"
               maxLength={200}
               hint="A barangay or street is enough."

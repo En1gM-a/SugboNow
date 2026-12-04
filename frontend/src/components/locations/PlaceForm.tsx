@@ -1,6 +1,7 @@
 // Add or edit a saved place: kind, name, address and a map pin for its coordinates, with a search that moves the pin.
 
-import { useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Field, SelectField } from '@/components/auth/Field';
 import { PlaceSearch } from '@/components/locations/PlaceSearch';
 import { LazyPinDropMap } from '@/components/map/LazyMaps';
@@ -10,7 +11,8 @@ import { useFormErrors } from '@/hooks/useFormErrors';
 import { useAreas, useProfile } from '@/hooks/useProfile';
 import { fieldError } from '@/lib/apiClient';
 import { CEBU_CENTER, KIND_META, KINDS } from '@/lib/places';
-import { placeAddress, type PlaceResult } from '@/lib/placeSearch';
+import { placeAddress, searchPlaces, type PlaceResult } from '@/lib/placeSearch';
+import { queries } from '@/lib/queries';
 import type { Location, LocationInput, LocationKind } from '@/types/api';
 
 type FieldName = 'label' | 'addressText';
@@ -40,7 +42,7 @@ export function PlaceForm({ idBase, initial, kinds = KINDS, defaultKind = kinds[
   const [kind, setKind] = useState<LocationKind>(initial?.kind ?? defaultKind);
   const [label, setLabel] = useState(initial?.label ?? KIND_META[defaultKind].label);
   const [address, setAddress] = useState(initial?.addressText ?? defaultAddress);
-  // Null until the user moves it: the pin starts at their city (handoff: signup.md).
+  // Null until the user moves it: the pin starts at the typed address or the city they follow (see below).
   const [moved, setMoved] = useState<{ lat: number; lng: number } | null>(initial ? { lat: initial.lat, lng: initial.lng } : null);
   const [jump, setJump] = useState({ count: 0, zoom: TOWN_ZOOM });
   // The address the search last filled in, so a new result may replace it but never what the user typed.
@@ -48,8 +50,17 @@ export function PlaceForm({ idBase, initial, kinds = KINDS, defaultKind = kinds[
   const [serverError, setServerError] = useState<unknown>(null);
   const [saving, setSaving] = useState(false);
 
-  const home = areas.data?.find((a) => a.slug === profile.data?.city);
-  const pin = moved ?? (home ? { lat: home.lat, lng: home.lng } : CEBU_CENTER);
+  // The city someone follows needn't be where they live, so a new place that comes with an address (Home on /welcome,
+  // typed at sign-up) starts its pin at that address when the list of Cebu places knows it, and at the city otherwise.
+  const findTyped = !initial && defaultAddress.trim() !== '';
+  const places = useQuery({ ...queries.cebuPlaces(), enabled: findTyped });
+  const city = areas.data?.find((a) => a.slug === profile.data?.city);
+  const typed = useMemo(
+    () => (findTyped && places.data ? (searchPlaces(places.data, defaultAddress, city ?? CEBU_CENTER, 1)[0] ?? null) : null),
+    [findTyped, places.data, defaultAddress, city],
+  );
+  const start = typed ?? city;
+  const pin = moved ?? (start ? { lat: start.lat, lng: start.lng } : CEBU_CENTER);
 
   const { formRef, shown, blur, validate } = useFormErrors<FieldName>(
     {
@@ -139,8 +150,15 @@ export function PlaceForm({ idBase, initial, kinds = KINDS, defaultKind = kinds[
           </SelectField>
         </div>
         <p className="field-hint">Then tap the map or drag the pin to the exact spot.</p>
-        {/* The user's city can arrive after the map opens, so counting it as a jump brings the map to the pin. */}
-        <LazyPinDropMap lat={pin.lat} lng={pin.lng} kind={kind} jump={jump.count + (home ? 1 : 0)} jumpZoom={jump.zoom} onChange={(lat, lng) => setMoved({ lat, lng })} />
+        {/* The city and the typed address can arrive after the map opens, so each counts as a jump that brings the map to the pin. */}
+        <LazyPinDropMap
+          lat={pin.lat}
+          lng={pin.lng}
+          kind={kind}
+          jump={jump.count + (city ? 1 : 0) + (typed ? 1 : 0)}
+          jumpZoom={typed && !moved ? RESULT_ZOOM[typed.kind] : jump.zoom}
+          onChange={(lat, lng) => setMoved({ lat, lng })}
+        />
         {pinError && <p className="field-err">{pinError}</p>}
       </div>
       <div className="form-actions">

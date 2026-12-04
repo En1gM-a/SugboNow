@@ -90,7 +90,7 @@ function DetailsForm({ profile }: { profile: Profile }) {
           </option>
         ))}
       </SelectField>
-      <Field id="p-address" name="addressText" label="Address" autoComplete="street-address" maxLength={200} hint="A barangay or street is enough." value={form.addressText} onChange={set('addressText')} error={err('addressText')} />
+      <Field id="p-address" name="addressText" label="Home address" autoComplete="street-address" maxLength={200} hint="A barangay or street is enough." value={form.addressText} onChange={set('addressText')} error={err('addressText')} />
       <SelectField id="p-mayor" name="subscribedMayor" label="Mayor to follow" hint={CLASS_SUSPENSION_NOTE} value={form.subscribedMayor} onChange={set('subscribedMayor')} error={err('subscribedMayor')}>
         <option value="">Choose a mayor</option>
         {sources.data
