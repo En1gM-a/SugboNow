@@ -126,6 +126,8 @@ The code references were checked on 2026-11-06 against `main`, after #49 landed.
 
 ## 8. A clear map in dark mode
 
+**Done (the map stays light):** in dark mode the tiles are no longer flipped, only dimmed (`filter: brightness(0.85)` in `frontend/src/index.css`). This covers all three maps. The route is the same blue in both modes (gray under traffic colors), over a firmer white outline (`AlertsMap` in `frontend/src/components/map/maps.tsx`). A real dark map (for example CARTO's "Dark Matter") is still an option later. Its free-use terms need checking first.
+
 **Asked for:** in dark mode, the route on the map is hard to see. Either keep the map light, or make the dark map clearer.
 
 **Today:**

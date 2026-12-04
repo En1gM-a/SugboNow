@@ -552,7 +552,7 @@ The premium feel comes from consistency and care.
 - Live data always shows when it was updated ("Updated 3 min ago").
 - Prefer an undo toast to a confirmation dialog for reversible actions.
 - Add a skip-to-content link, and move focus to the page's h1 on every route change (the form's h2 on the home page).
-- Text selection is mango with #0E1726 text. Dark mode in the map: the OpenStreetMap tiles get filter: invert(1) hue-rotate(180deg) brightness(.9) on the tile pane only.
+- Text selection is mango with #0E1726 text. Dark mode in the map: the map stays light, so routes, roads and alert colors read the same in both modes; the tile pane only gets filter: brightness(.85) to cut the glare. The route is #1E5AA8 (gray #6B7686 under traffic colors) over a white outline in both modes.
 - Phone details: keep <meta name="theme-color"> equal to the sky's current top color, and use viewport-fit=cover in the viewport meta so the tab bar can pad itself with env(safe-area-inset-bottom).
 </polish>
 
