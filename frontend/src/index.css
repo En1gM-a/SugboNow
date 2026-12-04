@@ -3743,8 +3743,10 @@
   color: var(--ink);
   font: inherit;
 }
+/* Dark mode keeps the map light, so routes, roads and alert colors read the same in both modes. It's only dimmed a
+   little, to cut the glare at night. */
 :root[data-mode="dark"] .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.9);
+  filter: brightness(0.85);
 }
 .map-fill.leaflet-container .leaflet-control-attribution {
   padding: 2px 8px;
