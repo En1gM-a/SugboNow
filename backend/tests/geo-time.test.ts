@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findAreaInText, getArea, mentionsCebu } from '../src/config/areas.js';
+import { CEBU_AREAS, findAreaInText, getArea, mentionsCebu } from '../src/config/areas.js';
 import { boundsAround, distanceToLineM, haversineKm, nearestArea, roundKm, type LatLngPair } from '../src/utils/geo.js';
 import {
   formatClock12,
@@ -22,9 +22,21 @@ describe('geo', () => {
     expect(roundKm(4.131)).toBe(4.1);
   });
 
-  it('finds the nearest Metro Cebu area', () => {
+  it('finds the nearest Cebu city or town', () => {
     expect(nearestArea({ lat: 10.2449, lng: 123.7962 })).toEqual({ area: getArea('minglanilla'), distanceKm: 0 });
     expect(nearestArea({ lat: 10.318, lng: 123.9 }).area.slug).toBe('cebu_city');
+    // A home up north gets its own town's weather, not Cebu City's.
+    expect(nearestArea({ lat: 11.04, lng: 124.0 }).area.slug).toBe('bogo_city');
+    expect(nearestArea({ lat: 9.53, lng: 123.44 }).area.slug).toBe('oslob');
+  });
+
+  it('places every area inside Cebu province', () => {
+    for (const area of CEBU_AREAS) {
+      expect(area.lat, area.slug).toBeGreaterThan(9.4);
+      expect(area.lat, area.slug).toBeLessThan(11.35);
+      expect(area.lng, area.slug).toBeGreaterThan(123.25);
+      expect(area.lng, area.slug).toBeLessThan(124.6);
+    }
   });
 
   it('draws a box around lines that holds everything within the margin of them', () => {
@@ -64,6 +76,8 @@ describe('areas in text', () => {
     expect(mentionsCebu('Cebuanos flock to cemeteries')).toBe(true);
     expect(mentionsCebu('Talisay residents brace for rain')).toBe(true);
     expect(mentionsCebu('Protests banned in some Paris areas')).toBe(false);
+    // Provincial towns have no news aliases, so a place of the same name elsewhere isn't Cebu news.
+    expect(mentionsCebu('Fog delays flights in San Francisco')).toBe(false);
   });
 });
 
