@@ -1593,15 +1593,29 @@
     transform-origin: 50% 100%;
   }
 
-  /* Today's brief */
+  /* Today's brief: closed, the text fills the card's free height (at least 3 lines) and its height style is ignored;
+     open, Motion animates that height. */
+  .brief {
+    display: flex;
+    flex-direction: column;
+  }
   .brief-wrap {
-    height: 4.65em;
+    flex: 1 1 0;
+    min-height: 4.65em;
     margin-top: 10px;
     overflow: hidden;
+  }
+  .brief-wrap.is-open {
+    flex: none;
   }
   .brief-text {
     max-width: 70ch;
     white-space: pre-line;
+  }
+  .brief-text.is-clamped {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .brief-foot {
     display: flex;
