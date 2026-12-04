@@ -3254,6 +3254,30 @@
     background: var(--mango);
     vertical-align: 1px;
   }
+  /* The list scrolls on its own. The column names and each group's label stay pinned while it does. */
+  .rain-scroll {
+    /* The column names' height (their line at 0.75rem, 16px of padding and the rule), so the labels pin under them. */
+    --rain-head: calc(1.15rem + 17px);
+    max-height: 420px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .rain-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--glass-solid);
+  }
+  .rain-table .rain-group th {
+    position: sticky;
+    top: var(--rain-head);
+    z-index: 1;
+    padding: 12px 8px 6px;
+    background: var(--glass-solid);
+    font-size: 0.8rem;
+    font-weight: 800;
+  }
   .advisories {
     display: grid;
     gap: 16px;
@@ -4168,10 +4192,18 @@
   }
   .rain-layout {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    align-items: start;
   }
+  /* Beside the map, the list is as tall as the map's column and scrolls inside it. */
   .rain-side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     padding-top: 26px;
+  }
+  .rain-side .rain-scroll {
+    flex: 1 1 0;
+    min-height: 240px;
+    max-height: none;
   }
   .rail {
     position: fixed;

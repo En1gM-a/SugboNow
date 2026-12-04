@@ -30,7 +30,7 @@ import { rainAdvice, weatherKind } from '@/lib/weatherKind';
 import type { ForecastPeriod, Weather, WeatherHour } from '@/types/api';
 import { cx, vars } from '@/utils/cx';
 import { ago, formatHour, formatTime } from '@/utils/format';
-import { revealSideways } from '@/utils/scroll';
+import { revealSideways, revealVertically } from '@/utils/scroll';
 
 type Tab = 'chart' | 'map' | 'advisories';
 
@@ -227,16 +227,26 @@ function HourTable({ hours }: { hours: WeatherHour[] }) {
 // Metro Cebu's nine areas, the ones the home-city list offers (docs/api-contract.md, GET /api/areas).
 const METRO = new Set(HOME_CITIES.map((c) => c.slug));
 
-/** Metro Cebu's areas, plus the chosen one when it's outside; the other towns wait behind a button. */
+/** Metro Cebu's areas first, then the rest of Cebu under its own label, in a list that scrolls. */
 function RainTable({ areas, hour, selected, onPick }: { areas: Weather[]; hour: number; selected: string; onPick: (slug: string) => void }) {
-  const [all, setAll] = useState(false);
-  const metro = areas.filter((w) => METRO.has(w.area.slug) || w.area.slug === selected);
-  const rows = all ? areas : metro;
-  const more = areas.length - metro.length;
+  const { still } = useDisplay();
+  const scroller = useRef<HTMLDivElement>(null);
+  const groups = [
+    { label: 'Metro Cebu', rows: areas.filter((w) => METRO.has(w.area.slug)) },
+    { label: 'Other cities and municipalities', rows: areas.filter((w) => !METRO.has(w.area.slug)) },
+  ].filter((g) => g.rows.length > 0);
+
+  // An area picked on the map or in the area picker scrolls into the list's view, clear of the pinned names and label.
+  useEffect(() => {
+    const box = scroller.current;
+    const pinned = (box?.querySelector('thead')?.offsetHeight ?? 0) + (box?.querySelector('.rain-group')?.getBoundingClientRect().height ?? 0);
+    revealVertically(box, box?.querySelector('tr.is-on') ?? null, still, pinned);
+  }, [selected, still]);
+
   return (
-    <>
-      <table id="rain-table" className="data-table rain-table">
-        <caption className="sr-only">Temperature and rain chance for {all ? 'every area' : 'each Metro Cebu area'}</caption>
+    <div ref={scroller} className="rain-scroll">
+      <table className="data-table rain-table">
+        <caption className="sr-only">Temperature and rain chance for each area</caption>
         <thead>
           <tr>
             <th scope="col">Area</th>
@@ -244,35 +254,37 @@ function RainTable({ areas, hour, selected, onPick }: { areas: Weather[]; hour: 
             <th scope="col">Rain</th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map((w) => {
-            const h = w.hourly[hour] ?? w.hourly[0];
-            const chance = h?.chanceOfRain ?? w.current.chanceOfRain;
-            const step = rainStep(chance);
-            return (
-              <tr key={w.area.slug} className={cx(w.area.slug === selected && 'is-on')}>
-                <th scope="row">
-                  <button type="button" className="table-pick" aria-pressed={w.area.slug === selected} onClick={() => onPick(w.area.slug)}>
-                    {w.area.name}
-                  </button>
-                </th>
-                <td className="tabular-nums">{Math.round(h?.tempC ?? w.current.tempC)}°</td>
-                <td className="tabular-nums">
-                  <span className="rain-chip" style={{ background: step.background, color: step.color }}>
-                    {chance}%
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
+        {groups.map((g) => (
+          <tbody key={g.label}>
+            <tr className="rain-group">
+              <th scope="rowgroup" colSpan={3}>
+                {g.label}
+              </th>
+            </tr>
+            {g.rows.map((w) => {
+              const h = w.hourly[hour] ?? w.hourly[0];
+              const chance = h?.chanceOfRain ?? w.current.chanceOfRain;
+              const step = rainStep(chance);
+              return (
+                <tr key={w.area.slug} className={cx(w.area.slug === selected && 'is-on')}>
+                  <th scope="row">
+                    <button type="button" className="table-pick" aria-pressed={w.area.slug === selected} onClick={() => onPick(w.area.slug)}>
+                      {w.area.name}
+                    </button>
+                  </th>
+                  <td className="tabular-nums">{Math.round(h?.tempC ?? w.current.tempC)}°</td>
+                  <td className="tabular-nums">
+                    <span className="rain-chip" style={{ background: step.background, color: step.color }}>
+                      {chance}%
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        ))}
       </table>
-      {more > 0 && (
-        <button type="button" className="btn btn-quiet" aria-expanded={all} aria-controls="rain-table" onClick={() => setAll(!all)}>
-          {all ? 'Show Metro Cebu only' : `Show all municipalities (${more} more)`}
-        </button>
-      )}
-    </>
+    </div>
   );
 }
 
