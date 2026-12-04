@@ -311,7 +311,7 @@ Quotas below were current when this README was written. Re-check each provider's
 
 | Data | Source | Key needed | Free tier / notes |
 | --- | --- | --- | --- |
-| Traffic incidents | [TomTom Traffic API](https://developer.tomtom.com) | Yes | 2,500 free non-tile requests/day |
+| Traffic incidents, flow and routes | [TomTom Traffic API](https://developer.tomtom.com) | Yes | Free each month: 2,500 incident requests, 200,000 tiles, 20,000 routes |
 | Weather, forecast, warnings | [WeatherAPI.com](https://www.weatherapi.com) | Yes | 100,000 calls/month |
 | News | [GNews](https://gnews.io) | Yes | 100 requests/day, about 1 request/second, non-commercial use |
 | Local news and advisories | SunStar (RSS) | No | Local-news feed, filtered to Cebu stories |
@@ -341,7 +341,7 @@ All times are Manila time (`Asia/Manila`).
 | `ingestSunstar` | Every 30 min | Be polite, cache aggressively |
 | `ingestCebuDailyNews` | Every 30 min (offset 15 min) | Be polite, cache aggressively |
 | `ingestPagasa` | Every 30 min (:10, :40) | Public page, no key |
-| `ingestRoutes` | Every 30 min (:20, :50) | TomTom Routing, same key and quota as traffic; only new or moved places, else weekly |
+| `ingestRoutes` | Every 30 min (:20, :50) | TomTom Routing, same key as traffic, 20,000 routes/month; only new or moved places, else weekly |
 
 Every job writes normalized rows into `alerts` with a unique `fingerprint` so re-runs never create duplicates; the weather job also replaces each area's row in `weather_snapshots`. `npm run job -- <name>` (inside `backend/`) runs one immediately.
 
@@ -364,7 +364,7 @@ Full request and response shapes live in [`docs/api-contract.md`](docs/api-contr
 | GET | `/api/news` | Latest Cebu news |
 | GET | `/api/weather` | Current weather and 24-hour forecast per area |
 | GET | `/api/routes` | Road route between two saved places, colored by traffic, with the alerts on it |
-| GET | `/api/traffic-flow` | Traffic on every road in Metro Cebu (TomTom flow), for the All Cebu map |
+| GET | `/api/traffic-flow` | Traffic on Metro Cebu's roads and the rest of Cebu's main roads (TomTom flow), for the All Cebu map |
 | GET | `/api/brief/today` | Today's personalized brief with leave times |
 | POST / GET | `/api/lgu-posts/refresh`, `/api/lgu-posts/latest` | The followed mayor's latest Facebook posts |
 
